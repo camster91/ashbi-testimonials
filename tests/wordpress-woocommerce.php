@@ -92,12 +92,17 @@ setup_postdata( $GLOBALS['post'] );
 ashbte_assert( isset( $woo->tab( array() )['ashbte_testimonials'] ), 'form-only tab appears for products without reviews' );
 wp_reset_postdata();
 
-/* Structured data for a product shortcode outside product pages names the product. */
-do_shortcode( '[ashbte_testimonials summary="1" collection="mug-reviews" product="' . $product_id . '"]' );
-ob_start();
-ASHBTE_Render::instance()->print_schema();
-$schema = ob_get_clean();
-ashbte_assert( false !== strpos( $schema, '"Product"' ) && false !== strpos( $schema, 'CI Mug' ), 'product structured data names the product' );
+/* A WooCommerce product shown on any other page defers to WooCommerce's own Product entity. */
+foreach ( array( '[ashbte_testimonials summary="1" collection="mug-reviews" product="' . $product_id . '"]', '[ashbte_testimonials summary="1" product="' . $product_id . '"]', '[ashbte_rating product="' . $product_id . '"]', '[ashbte_rating collection="mug-reviews" product="' . $product_id . '" schema_name="CI Mug"]' ) as $shortcode ) {
+	$queued = new ReflectionProperty( 'ASHBTE_Render', 'schema' );
+	$queued->setAccessible( true );
+	$queued->setValue( ASHBTE_Render::instance(), array() );
+	do_shortcode( $shortcode );
+	ob_start();
+	ASHBTE_Render::instance()->print_schema();
+	$schema = ob_get_clean();
+	ashbte_assert( '' === $schema, 'no standalone Product node with Ashbi-only numbers for a WooCommerce product: ' . $shortcode );
+}
 
 
 /* Ashbi ratings merge into the existing WooCommerce Product entity. */
