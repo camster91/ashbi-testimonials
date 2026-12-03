@@ -281,6 +281,9 @@ class ASHBTE_Data {
 	 * @return true|WP_Error
 	 */
 	public function delete_collection( $id, $trash_items = false ) {
+		if ( ! get_term( (int) $id, self::TAXONOMY ) instanceof WP_Term ) {
+			return new WP_Error( 'ashbte_missing_collection', __( 'That collection no longer exists.', 'ashbi-testimonials' ) );
+		}
 		if ( $trash_items && ! EMPTY_TRASH_DAYS ) {
 			return new WP_Error( 'ashbte_trash_disabled', __( 'Trash is disabled on this site. Deselect the option to trash testimonials and try again.', 'ashbi-testimonials' ) );
 		}

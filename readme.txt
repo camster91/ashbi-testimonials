@@ -22,7 +22,7 @@ Ashbi Testimonials collects, organises and displays directly collected reviews i
 * A visual shortcode builder with a live preview.
 * Rating summaries with average stars, review count and a five-to-one star breakdown.
 * A public review form. Submissions wait for your approval and can email you.
-* CSV import in batches (thousands of rows) and CSV export, including portable collection assignments and settings.
+* CSV import in batches (thousands of rows) and CSV export, including portable collection assignments and settings. Import and export are limited to site administrators because exports contain reviewer emails.
 * Optional review structured data for products and software, and an optional WooCommerce product tab.
 
 Testimonials are stored as a private post type, so large collections use the WordPress database indexes. Rating summaries are calculated with a single grouped query and cached until something changes.

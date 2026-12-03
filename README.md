@@ -62,7 +62,7 @@ Review dates must be today or earlier in the WordPress site time zone. Date-only
 
 ## Storage
 
-Testimonials are a private post type (`ashbte_testimonial`) grouped by a private taxonomy (`ashbte_collection`). Meta keys are prefixed `_ashbte_`. Rating stats use one grouped SQL query, cached in a transient that is invalidated on every change. Managing testimonials requires `edit_others_posts` by default (filter `ashbte_capability`); settings require `manage_options`.
+Testimonials are a private post type (`ashbte_testimonial`) grouped by a private taxonomy (`ashbte_collection`). Meta keys are prefixed `_ashbte_`. Rating stats use one grouped SQL query, cached in a transient that is invalidated on every change. Managing testimonials requires `edit_others_posts` by default (filter `ashbte_capability`); CSV import/export, settings and design presets also require `manage_options`. See [docs/permissions.md](docs/permissions.md) for the full role matrix.
 
 ## Hooks
 

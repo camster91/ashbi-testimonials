@@ -304,12 +304,15 @@ fwrite( STDOUT, "OK: foreign post and term IDs are rejected\n" );
 $software = $data->save_collection( array( 'name' => 'ASHBTE permission software', 'type' => 'software' ) );
 $data->save( array( 'author' => 'Schema reviewer', 'content' => 'Public schema text', 'email' => 'SCHEMA-SECRET@example.test', 'rating' => 5, 'origin' => 'direct', 'collections' => array( $software['id'] ) ) );
 $data->save( array( 'author' => 'Schema pending', 'content' => 'PENDING SCHEMA TEXT', 'email' => 'PENDING-SECRET@example.test', 'rating' => 1, 'origin' => 'direct', 'status' => 'pending', 'collections' => array( $software['id'] ) ) );
+// Earlier suites in the same job may have switched structured data off.
+update_option( ASHBTE_SETTINGS_OPTION, array_merge( is_array( $old_settings ) ? $old_settings : array(), array( 'schema' => '1' ) ), false );
 wp_set_current_user( 0 );
 $html = ASHBTE_Shortcode::instance()->testimonials( array( 'collection' => (string) $software['id'], 'summary' => '1', 'show' => 'email,avatar,rating,date,source,product,verified,location' ) );
 ob_start();
 ASHBTE_Render::instance()->print_schema();
 $schema = ob_get_clean();
 $check( false !== strpos( $html, 'Public schema text' ) && false !== strpos( $schema, 'SoftwareApplication' ), 'anonymous fixture renders cards and JSON-LD' );
+update_option( ASHBTE_SETTINGS_OPTION, $old_settings, false );
 foreach ( array( 'SCHEMA-SECRET', 'PENDING-SECRET', 'PENDING SCHEMA TEXT', '@example.test' ) as $secret ) {
 	$check( false === strpos( $html . $schema, $secret ), 'anonymous shortcode and JSON-LD omit ' . $secret );
 }
@@ -356,6 +359,8 @@ if ( is_multisite() ) {
 	$check( false === $result['json']['success'], 'main-site editor is rejected on a site they do not belong to' );
 	restore_current_blog();
 	wp_set_current_user( $administrator );
+	// Later suites in this job seed every site; leave the network as it was.
+	wp_delete_site( $site );
 	fwrite( STDOUT, "OK: multisite non-members and other-site administrators are rejected\n" );
 }
 wp_set_current_user( 0 );
