@@ -23,7 +23,7 @@ $check( is_wp_error( $shortcodes->public_page( '{"collection":"ashbte-no-such-co
 $rating = ASHBTE_Editors::render( 'rating', $attrs );
 $check( false !== strpos( $rating, 'ashbte-summary' ), 'rating renderer reuses the canonical summary' );
 $form = ASHBTE_Editors::render( 'review-form', $attrs );
-$check( false !== strpos( $form, 'name="ashbte_target" value="' . $col['id'] . ':0"' ), 'form renderer binds to the selected collection' );
+$check( false !== strpos( $form, 'name="ashbte_target" value="' . $col['id'] . ':0:1"' ), 'form renderer binds to the selected collection' );
 $check( ! wp_script_is( 'ashbte-block-editor', 'enqueued' ), 'editor script is not enqueued on the frontend' );
 
 $admin = ASHBTE_Admin::instance();
