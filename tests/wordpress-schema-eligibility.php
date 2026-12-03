@@ -52,23 +52,6 @@ foreach ( array( array( 'origin' => 'imported' ), array( 'origin' => 'manual' ),
 	wp_delete_post( $other, true );
 }
 
-// Store, service and general collections describe the site's own business: never any review markup,
-// even when a shortcode scopes them to a page or names the item.
-$own_page = wp_insert_post( array( 'post_type' => 'page', 'post_title' => 'Own business page', 'post_status' => 'publish' ) );
-foreach ( array( 'store', 'service', 'general' ) as $type ) {
-	$own = $data->save_collection( array( 'name' => 'Own business ' . $type, 'type' => $type ) );
-	$data->save( array( 'author' => ucfirst( $type ) . ' reviewer', 'content' => 'Direct feedback.', 'rating' => 5, 'origin' => 'direct', 'source' => 'Website', 'product_id' => $own_page, 'collections' => array( $own['id'] ) ) );
-	$shortcodes = array();
-	foreach ( array( 'ashbte_testimonials summary="1"', 'ashbte_rating' ) as $tag ) {
-		foreach ( array( '', ' schema_name="Our shop"', ' product="' . $own_page . '"', ' product="' . $own_page . '" schema_name="Our shop"' ) as $extra ) {
-			$shortcodes[] = '[' . $tag . ' collection="' . $own['id'] . '"' . $extra . ']';
-		}
-	}
-	foreach ( $shortcodes as $shortcode ) {
-		$check( '' === $schema_for( $shortcode ), $type . ' collection emits no schema: ' . $shortcode );
-	}
-}
-
 // A collection-filtered view must not publish a subset as the whole product's aggregate.
 $col2 = $data->save_collection( array( 'name' => 'Second product collection', 'type' => 'product' ) );
 $elsewhere_fields = array( 'author' => 'Reviewer elsewhere', 'content' => 'Reviewed via another collection.', 'rating' => 1, 'origin' => 'direct', 'source' => 'Website', 'product_id' => $product, 'collections' => array( $col2['id'] ) );
@@ -86,6 +69,24 @@ $check( 'imported' === $data->get( $elsewhere )['origin'] && 'publish' === get_p
 $check( '' === $render_schema(), 'an ineligible review in another collection makes the product aggregate mixed' );
 wp_delete_post( $elsewhere, true );
 $check( false !== strpos( $render_schema(), 'AggregateRating' ), 'the collection view regains its aggregate once it covers every product review' );
+
+
+// Store, service and general collections describe the site's own business: never any review markup,
+// even when a shortcode scopes them to a page or names the item.
+$own_page = wp_insert_post( array( 'post_type' => 'page', 'post_title' => 'Own business page', 'post_status' => 'publish' ) );
+foreach ( array( 'store', 'service', 'general' ) as $type ) {
+	$own = $data->save_collection( array( 'name' => 'Own business ' . $type, 'type' => $type ) );
+	$data->save( array( 'author' => ucfirst( $type ) . ' reviewer', 'content' => 'Direct feedback.', 'rating' => 5, 'origin' => 'direct', 'source' => 'Website', 'product_id' => $own_page, 'collections' => array( $own['id'] ) ) );
+	$shortcodes = array();
+	foreach ( array( 'ashbte_testimonials summary="1"', 'ashbte_rating' ) as $tag ) {
+		foreach ( array( '', ' schema_name="Our shop"', ' product="' . $own_page . '"', ' product="' . $own_page . '" schema_name="Our shop"' ) as $extra ) {
+			$shortcodes[] = '[' . $tag . ' collection="' . $own['id'] . '"' . $extra . ']';
+		}
+	}
+	foreach ( $shortcodes as $shortcode ) {
+		$check( '' === $schema_for( $shortcode ), $type . ' collection emits no schema: ' . $shortcode );
+	}
+}
 
 $data->save( array( 'author' => 'Updated direct reviewer', 'content' => 'Still original.', 'rating' => 5, 'source' => 'Website', 'product_id' => $product, 'collections' => array( $col['id'] ) ), $id );
 $check( 'direct' === $data->get( $id )['origin'], 'ordinary editing preserves existing provenance' );
