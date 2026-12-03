@@ -8,18 +8,36 @@
 	const cfg = window.ashbteFrontend || { i18n: {} };
 
 	// Cached pages can hold an expired nonce, so fetch a current one once per page view.
+	// The same request re-signs each review form's target, because a cached form's
+	// signature stops verifying when the site's salts change.
 	// The request is bounded so a stalled refresh never leaves the form or Load more stuck.
 	let noncePromise = null;
+	let freshTokens = {};
+	function pageTargets() {
+		if ( typeof document === 'undefined' || ! document.querySelectorAll ) { return []; }
+		const targets = [];
+		Array.prototype.forEach.call( document.querySelectorAll( '.ashbte-form input[name="ashbte_target"]' ), ( input ) => {
+			if ( input.value && targets.indexOf( input.value ) === -1 && targets.length < 20 ) { targets.push( input.value ); }
+		} );
+		return targets;
+	}
+	function signedTarget( target ) {
+		return target && Object.prototype.hasOwnProperty.call( freshTokens, target ) && typeof freshTokens[ target ] === 'string' ? freshTokens[ target ] : '';
+	}
 	function freshNonce() {
 		if ( ! noncePromise ) {
 			const body = new FormData();
 			body.append( 'action', 'ashbte_public_nonce' );
+			pageTargets().forEach( ( target ) => body.append( 'targets[]', target ) );
 			const controller = new AbortController();
 			const timeout = setTimeout( () => controller.abort(), 5000 );
 			noncePromise = fetch( cfg.ajaxUrl, { method: 'POST', credentials: 'same-origin', body, signal: controller.signal } )
 				.then( ( res ) => res.json() )
 				.then( ( json ) => {
-					if ( json && json.success && json.data && json.data.nonce ) { return json.data.nonce; }
+					if ( json && json.success && json.data && json.data.nonce ) {
+						freshTokens = json.data.tokens && typeof json.data.tokens === 'object' ? json.data.tokens : {};
+						return json.data.nonce;
+					}
 					throw new Error( 'nonce' );
 				} )
 				.catch( () => {
@@ -198,6 +216,9 @@
 			const body = new FormData( form );
 			const nonce = await freshNonce();
 			if ( nonce ) { body.set( 'ashbte_nonce', nonce ); }
+			const target = form.elements && form.elements.namedItem ? form.elements.namedItem( 'ashbte_target' ) : null;
+			const token = target ? signedTarget( target.value ) : '';
+			if ( token ) { body.set( 'ashbte_token', token ); }
 			if ( Number( form.dataset && form.dataset.ashbteProduct ) > 0 ) {
 				const proof = new FormData(); proof.append( 'action', 'ashbte_purchase_nonce' ); proof.append( 'nonce', nonce ); proof.append( 'product_id', form.dataset.ashbteProduct );
 				const proofController = new AbortController();
