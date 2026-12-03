@@ -19,12 +19,35 @@ $check = static function ( $ok, $message ) {
 	}
 };
 $admin = ASHBTE_Admin::instance();
-$call = static function ( $object, $method, $post = array(), $nonce = 'valid' ) {
+/** A nonce for $action: valid, missing, invalid, stale (two days old) or minted for another user ID. */
+$nonce_value = static function ( $action, $mode ) {
+	if ( 'missing' === $mode ) {
+		return null;
+	}
+	if ( 'invalid' === $mode ) {
+		return 'invalid';
+	}
+	if ( is_int( $mode ) ) {
+		$previous = get_current_user_id();
+		wp_set_current_user( $mode );
+		$value = wp_create_nonce( $action );
+		wp_set_current_user( $previous );
+		return $value;
+	}
+	if ( 'stale' === $mode ) {
+		$uid = get_current_user_id();
+		$tick = wp_nonce_tick( $action ) - 4;
+		return substr( wp_hash( $tick . '|' . $action . '|' . $uid . '|' . wp_get_session_token(), 'nonce' ), -12, 10 );
+	}
+	return wp_create_nonce( $action );
+};
+$call = static function ( $object, $method, $post = array(), $nonce = 'valid' ) use ( $nonce_value ) {
 	$old_post = $_POST;
 	$old_request = $_REQUEST;
 	$_POST = $post;
-	if ( 'missing' !== $nonce ) {
-		$_POST['nonce'] = 'valid' === $nonce ? wp_create_nonce( 'ashbte_admin' ) : ( 'public' === $nonce ? wp_create_nonce( ASHBTE_Render::NONCE ) : 'invalid' );
+	$value = $nonce_value( 'public' === $nonce ? ASHBTE_Render::NONCE : 'ashbte_admin', 'public' === $nonce ? 'valid' : $nonce );
+	if ( null !== $value ) {
+		$_POST['nonce'] = $value;
 	}
 	$_REQUEST = $_POST;
 	$message = '';
@@ -40,10 +63,39 @@ $call = static function ( $object, $method, $post = array(), $nonce = 'valid' ) 
 	}
 	return array( 'json' => json_decode( $output, true ), 'message' => $message, 'output' => $output );
 };
+/** Call an admin-post handler (check_admin_referer reads _wpnonce). Redirects end the call like wp_die. */
+$admin_post = static function ( callable $handler, $action, $nonce = 'valid', $get = array(), $post = array() ) use ( $nonce_value ) {
+	$saved = array( $_GET, $_POST, $_REQUEST );
+	$_GET = $get;
+	$_POST = $post;
+	$value = $nonce_value( $action, $nonce );
+	if ( null !== $value ) {
+		$_POST['_wpnonce'] = $value;
+	}
+	$_REQUEST = array_merge( $_GET, $_POST );
+	$out = array( 'return' => null, 'message' => '' );
+	ob_start();
+	try {
+		$out['return'] = $handler();
+	} catch ( ASHBTE_Permissions_Response $end ) {
+		$out['message'] = $end->getMessage();
+	} finally {
+		ob_end_clean();
+		list( $_GET, $_POST, $_REQUEST ) = $saved;
+	}
+	return $out;
+};
+$stop_redirect = static function ( $location ) {
+	throw new ASHBTE_Permissions_Response( 'redirect:' . $location );
+};
 $admins = get_users( array( 'role' => 'administrator', 'number' => 1 ) );
 $administrator = (int) $admins[0]->ID;
 $users = array( 'visitor' => 0 );
-foreach ( array( 'subscriber', 'author', 'editor' ) as $role ) {
+$fixture_roles = array( 'subscriber', 'author', 'editor' );
+if ( get_role( 'shop_manager' ) ) {
+	$fixture_roles[] = 'shop_manager';
+}
+foreach ( $fixture_roles as $role ) {
 	$id = wp_insert_user( array( 'user_login' => 'ashbte_permissions_' . $role, 'user_pass' => wp_generate_password(), 'role' => $role ) );
 	$check( ! is_wp_error( $id ), 'create ' . $role . ' fixture' );
 	$users[ $role ] = $id;
@@ -60,10 +112,12 @@ foreach ( array( 'visitor', 'subscriber', 'author' ) as $role ) {
 		$result = $call( $admin, $method, array( 'id' => $review ) );
 		$check( isset( $result['json']['success'] ) && false === $result['json']['success'], $role . ' rejected by ' . $method );
 	}
-	foreach ( array( 'export', 'save_settings' ) as $method ) {
+	foreach ( array( 'save_settings' ) as $method ) {
 		$result = $call( $admin, $method );
 		$check( false !== strpos( $result['message'], 'permission' ), $role . ' rejected by ' . $method );
 	}
+	$result = $admin_post( array( $admin, 'export_request' ), 'ashbte_export' );
+	$check( null === $result['return'] && false !== strpos( $result['message'], 'permission' ), $role . ' rejected by export' );
 }
 wp_set_current_user( $administrator );
 foreach ( array( 'missing', 'invalid' ) as $nonce ) {
@@ -112,6 +166,9 @@ foreach ( array( 'publish', 'private', 'draft', 'password' ) as $visibility ) {
 }
 $custom_cap = static fn() => 'read';
 add_filter( 'ashbte_capability', $custom_cap );
+// WooCommerce limits the picker to products; this section is about page visibility.
+$picker_types = static fn() => array( 'page' );
+add_filter( 'ashbte_reviewable_post_types', $picker_types );
 wp_set_current_user( $users['subscriber'] );
 $result = $call( $admin, 'ajax_search_posts', array( 'q' => 'ASHBTE picker permission' ) );
 $found = array_map( 'intval', array_column( $result['json']['data'], 'id' ) );
@@ -123,8 +180,187 @@ wp_set_current_user( $administrator );
 $result = $call( $admin, 'ajax_search_posts', array( 'q' => 'ASHBTE picker permission' ) );
 $check( 4 === count( $result['json']['data'] ), 'administrators retain private picker entries' );
 remove_filter( 'ashbte_capability', $custom_cap );
-remove_filter( 'wp_die_ajax_handler', $die_handler );
+remove_filter( 'ashbte_reviewable_post_types', $picker_types );
 fwrite( STDOUT, "OK: management permission regressions passed\n" );
+
+/*
+ * T06 role/object matrix: data portability (export, import) and settings are administrator-only
+ * (manage_options on this site). Editors and shop managers keep ordinary review read/save.
+ */
+$editor_like = array_values( array_intersect( array( 'editor', 'shop_manager' ), $fixture_roles ) );
+$old_settings = get_option( ASHBTE_SETTINGS_OPTION );
+$import_rows = static fn( $author ) => wp_json_encode( array( array( 'author' => $author, 'content' => 'Imported by permission fixture', 'rating' => 4 ) ) );
+$titled = static fn( $title ) => get_posts( array( 'post_type' => ASHBTE_Data::POST_TYPE, 'post_status' => 'any', 'title' => $title, 'fields' => 'ids', 'numberposts' => 5 ) );
+foreach ( $editor_like as $index => $role ) {
+	wp_set_current_user( $users[ $role ] );
+	$result = $call( $admin, 'ajax_list', array( 'collection' => 0 ) );
+	$check( true === $result['json']['success'], $role . ' can list reviews' );
+	$result = $call( $admin, 'ajax_save', array( 'item' => wp_json_encode( array( 'id' => $review, 'author' => 'Saved by ' . $role, 'rating' => 5 ) ) ) );
+	$check( true === $result['json']['success'] && 'Saved by ' . $role === get_post( $review )->post_title, $role . ' can save reviews' );
+	$result = $call( $admin, 'ajax_import', array( 'rows' => $import_rows( 'Import by ' . $role ), 'file' => str_pad( (string) ( $index + 1 ), 16, '0', STR_PAD_LEFT ), 'offset' => '0' ) );
+	$check( false === ( $result['json']['success'] ?? null ) && ! $titled( 'Import by ' . $role ), $role . ' cannot import reviews' );
+	$result = $admin_post( array( $admin, 'export_request' ), 'ashbte_export' );
+	$check( null === $result['return'] && false !== strpos( $result['message'], 'permission' ), $role . ' cannot export reviewer emails' );
+	$result = $admin_post( array( $admin, 'save_settings' ), 'ashbte_save_settings', 'valid', array(), array( 'accent' => '#000001' ) );
+	$check( false !== strpos( $result['message'], 'permission' ) && get_option( ASHBTE_SETTINGS_OPTION ) === $old_settings, $role . ' cannot change plugin settings' );
+	$result = $admin_post( array( 'ASHBTE_Presets', 'handle' ), 'ashbte_presets', 'valid', array(), array( 'operation' => 'export' ) );
+	$check( false !== strpos( $result['message'], 'permission' ), $role . ' cannot transfer design presets' );
+}
+fwrite( STDOUT, 'OK: ' . implode( ', ', $editor_like ) . " keep review read/save but cannot import, export or change settings\n" );
+
+// Administrators can import and export, and every privileged handler rejects bad nonces.
+wp_set_current_user( $administrator );
+$result = $call( $admin, 'ajax_import', array( 'rows' => $import_rows( 'Import by administrator' ), 'file' => 'fedcba9876543210', 'offset' => '0' ) );
+$check( true === $result['json']['success'] && 1 === $result['json']['data']['created'] && $titled( 'Import by administrator' ), 'administrator can import reviews' );
+$result = $admin_post( array( $admin, 'export_request' ), 'ashbte_export' );
+$check( is_array( $result['return'] ) && 0 === $result['return']['collection'], 'administrator can export all reviews' );
+$category = wp_insert_term( 'ASHBTE unrelated category', 'category' );
+$check( ! is_wp_error( $category ), 'create unrelated category fixture' );
+$category = (int) $category['term_id'];
+$result = $admin_post( array( $admin, 'export_request' ), 'ashbte_export', 'valid', array( 'collection' => (string) $category ) );
+$check( null === $result['return'] && false !== strpos( $result['message'], 'not found' ), 'export rejects a term from another taxonomy' );
+add_filter( 'wp_redirect', $stop_redirect );
+$result = $admin_post( array( $admin, 'save_settings' ), 'ashbte_save_settings', 'valid', array(), array( 'schema' => '1', 'accent' => '#123456' ) );
+$check( 0 === strpos( $result['message'], 'redirect:' ) && '#123456' === ashbte_settings()['accent'], 'administrator can change settings' );
+update_option( ASHBTE_SETTINGS_OPTION, $old_settings, false );
+foreach ( array( 'missing', 'invalid', 'stale', $users['editor'] ) as $mode ) {
+	$label = is_int( $mode ) ? 'another user\'s' : $mode;
+	foreach ( array( 'ajax_get', 'ajax_save', 'ajax_import', 'ajax_bulk' ) as $method ) {
+		$result = $call( $admin, $method, array( 'id' => $review ), $mode );
+		$check( '-1' === $result['message'], $label . ' nonce rejected by ' . $method );
+	}
+	$result = $admin_post( array( $admin, 'export_request' ), 'ashbte_export', $mode );
+	$check( null === $result['return'] && false !== strpos( $result['message'], 'expired' ), $label . ' nonce rejected by export' );
+	$result = $admin_post( array( $admin, 'save_settings' ), 'ashbte_save_settings', $mode, array(), array( 'accent' => '#000002' ) );
+	$check( 0 !== strpos( $result['message'], 'redirect:' ) && get_option( ASHBTE_SETTINGS_OPTION ) === $old_settings, $label . ' nonce rejected by settings' );
+	$result = $admin_post( array( 'ASHBTE_Presets', 'handle' ), 'ashbte_presets', $mode, array(), array( 'operation' => 'delete', 'preset_key' => 'x' ) );
+	$check( 0 !== strpos( $result['message'], 'redirect:' ), $label . ' nonce rejected by presets' );
+}
+remove_filter( 'wp_redirect', $stop_redirect );
+fwrite( STDOUT, "OK: administrators import/export; missing, invalid, stale and other-user nonces are rejected\n" );
+
+// Capability filters: WordPress capabilities decide; the testimonial capability never grants data portability.
+$editor_id = $users['editor'];
+$grant = static function ( $allcaps, $caps, $args, $user ) use ( $editor_id ) {
+	if ( (int) $user->ID === $editor_id ) {
+		$allcaps['manage_options'] = true;
+	}
+	return $allcaps;
+};
+add_filter( 'user_has_cap', $grant, 10, 4 );
+wp_set_current_user( $editor_id );
+$result = $admin_post( array( $admin, 'export_request' ), 'ashbte_export' );
+$check( is_array( $result['return'] ), 'a capability filter granting manage_options allows export' );
+remove_filter( 'user_has_cap', $grant, 10 );
+// map_meta_cap also applies to multisite super administrators, unlike user_has_cap.
+$revoke = static function ( $caps, $cap, $user_id ) use ( $administrator ) {
+	return 'manage_options' === $cap && (int) $user_id === $administrator ? array( 'do_not_allow' ) : $caps;
+};
+add_filter( 'map_meta_cap', $revoke, 10, 3 );
+wp_set_current_user( $administrator );
+$result = $admin_post( array( $admin, 'export_request' ), 'ashbte_export' );
+$check( null === $result['return'] && false !== strpos( $result['message'], 'permission' ), 'removing manage_options blocks export' );
+$result = $call( $admin, 'ajax_import', array( 'rows' => $import_rows( 'Import without manage_options' ), 'file' => 'aaaaaaaaaaaaaaaa', 'offset' => '0' ) );
+$check( false === ( $result['json']['success'] ?? null ) && ! $titled( 'Import without manage_options' ), 'removing manage_options blocks import' );
+$result = $call( $admin, 'ajax_get', array( 'id' => $review ) );
+$check( true === $result['json']['success'], 'removing manage_options keeps ordinary review access' );
+remove_filter( 'map_meta_cap', $revoke, 10 );
+add_filter( 'ashbte_capability', $custom_cap );
+wp_set_current_user( $users['subscriber'] );
+$result = $call( $admin, 'ajax_get', array( 'id' => $review ) );
+$check( true === $result['json']['success'], 'ashbte_capability can delegate review access' );
+$result = $admin_post( array( $admin, 'export_request' ), 'ashbte_export' );
+$check( null === $result['return'], 'ashbte_capability never grants export' );
+$result = $call( $admin, 'ajax_import', array( 'rows' => $import_rows( 'Import by delegated subscriber' ), 'file' => 'bbbbbbbbbbbbbbbb', 'offset' => '0' ) );
+$check( false === ( $result['json']['success'] ?? null ) && ! $titled( 'Import by delegated subscriber' ), 'ashbte_capability never grants import' );
+remove_filter( 'ashbte_capability', $custom_cap );
+$deny = static fn() => 'do_not_allow';
+add_filter( 'ashbte_capability', $deny );
+wp_set_current_user( $administrator );
+$result = $call( $admin, 'ajax_get', array( 'id' => $review ) );
+$check( false === $result['json']['success'], 'a site can withdraw review management from administrators' );
+$result = $admin_post( array( $admin, 'export_request' ), 'ashbte_export' );
+$check( null === $result['return'], 'withdrawn review management also blocks export' );
+remove_filter( 'ashbte_capability', $deny );
+fwrite( STDOUT, "OK: capability filters grant and remove access as documented\n" );
+
+// Object IDs from other post types and taxonomies are never read or changed through review handlers.
+$page_id = $post;
+$result = $call( $admin, 'ajax_get', array( 'id' => $page_id ) );
+$check( false === $result['json']['success'] && false === strpos( $result['output'], 'Original unrelated page' ), 'review read rejects another post type' );
+foreach ( array( array( 'status', 'draft' ), array( 'featured', '1' ), array( 'purge', '' ), array( 'add_collection', '1' ) ) as $bulk ) {
+	$result = $call( $admin, 'ajax_bulk', array( 'ids' => wp_json_encode( array( $page_id ) ), 'bulk' => $bulk[0], 'value' => $bulk[1] ) );
+	$check( 0 === $result['json']['data']['updated'] && 'publish' === get_post_status( $page_id ) && '' === get_post_meta( $page_id, ASHBTE_Data::META['featured'], true ), 'bulk ' . $bulk[0] . ' cannot mutate another post type' );
+}
+$result = $call( $admin, 'ajax_bulk', array( 'ids' => wp_json_encode( array( $review ) ), 'bulk' => 'add_collection', 'value' => (string) $category ) );
+$check( ! has_term( $category, 'category', $review ) && ! wp_get_object_terms( $review, ASHBTE_Data::TAXONOMY ), 'bulk collection assignment ignores another taxonomy' );
+$result = $call( $admin, 'ajax_collection_save', array( 'collection' => wp_json_encode( array( 'id' => $category, 'name' => 'Hijacked category' ) ) ) );
+$check( false === $result['json']['success'] && 'ASHBTE unrelated category' === get_term( $category, 'category' )->name, 'collection save cannot rename another taxonomy term' );
+$result = $call( $admin, 'ajax_collection_delete', array( 'id' => $category ) );
+$check( false === $result['json']['success'] && get_term( $category, 'category' ) instanceof WP_Term, 'collection delete rejects another taxonomy term' );
+fwrite( STDOUT, "OK: foreign post and term IDs are rejected\n" );
+
+// Anonymous output: no route, JSON-LD or block preview exposes emails or unpublished reviews.
+$software = $data->save_collection( array( 'name' => 'ASHBTE permission software', 'type' => 'software' ) );
+$data->save( array( 'author' => 'Schema reviewer', 'content' => 'Public schema text', 'email' => 'SCHEMA-SECRET@example.test', 'rating' => 5, 'origin' => 'direct', 'collections' => array( $software['id'] ) ) );
+$data->save( array( 'author' => 'Schema pending', 'content' => 'PENDING SCHEMA TEXT', 'email' => 'PENDING-SECRET@example.test', 'rating' => 1, 'origin' => 'direct', 'status' => 'pending', 'collections' => array( $software['id'] ) ) );
+wp_set_current_user( 0 );
+$html = ASHBTE_Shortcode::instance()->testimonials( array( 'collection' => (string) $software['id'], 'summary' => '1', 'show' => 'email,avatar,rating,date,source,product,verified,location' ) );
+ob_start();
+ASHBTE_Render::instance()->print_schema();
+$schema = ob_get_clean();
+$check( false !== strpos( $html, 'Public schema text' ) && false !== strpos( $schema, 'SoftwareApplication' ), 'anonymous fixture renders cards and JSON-LD' );
+foreach ( array( 'SCHEMA-SECRET', 'PENDING-SECRET', 'PENDING SCHEMA TEXT', '@example.test' ) as $secret ) {
+	$check( false === strpos( $html . $schema, $secret ), 'anonymous shortcode and JSON-LD omit ' . $secret );
+}
+$routes = array_keys( rest_get_server()->get_routes() );
+$check( ! preg_grep( '/ashbte/', $routes ), 'no plugin REST routes expose testimonials' );
+$check( 404 === rest_do_request( new WP_REST_Request( 'GET', '/wp/v2/' . ASHBTE_Data::POST_TYPE ) )->get_status(), 'testimonial post type is not in the REST API' );
+$preview = static function () use ( $software ) {
+	$request = new WP_REST_Request( 'GET', '/wp/v2/block-renderer/ashbte/testimonials' );
+	$request->set_param( 'context', 'edit' );
+	$request->set_param( 'attributes', array( 'collection' => (string) $software['id'], 'summary' => '1', 'show' => 'email,rating' ) );
+	return rest_do_request( $request );
+};
+$response = $preview();
+$check( in_array( $response->get_status(), array( 401, 403 ), true ), 'anonymous block preview is rejected' );
+wp_set_current_user( $users['author'] );
+$response = $preview();
+$rendered = wp_json_encode( $response->get_data() );
+$check( 200 === $response->get_status() && false !== strpos( $rendered, 'Public schema text' ) && false === strpos( $rendered, 'SECRET' ) && false === strpos( $rendered, 'PENDING SCHEMA TEXT' ), 'author block preview shows only published public fields' );
+fwrite( STDOUT, "OK: anonymous shortcode, JSON-LD and REST output omit privileged review data\n" );
+
+// Multisite: membership and role are per site; the site administrator owns export on that site only.
+if ( is_multisite() ) {
+	$network = get_network();
+	$site = wp_insert_site( array( 'domain' => $network->domain, 'path' => $network->path . 'ashbte-permissions-' . strtolower( wp_generate_password( 6, false ) ) . '/' ) );
+	$check( ! is_wp_error( $site ), 'create second site' );
+	$outsider = wpmu_create_user( 'ashbte_permissions_outsider', wp_generate_password(), 'ashbte-outsider@example.test' );
+	$check( $outsider && ! is_wp_error( add_user_to_blog( $site, $outsider, 'administrator' ) ), 'create administrator of the second site only' );
+	wp_set_current_user( $outsider );
+	$check( ! is_user_member_of_blog( $outsider ) && ! is_super_admin( $outsider ), 'outsider is not a member of the main site' );
+	foreach ( array( 'ajax_list', 'ajax_get', 'ajax_save', 'ajax_bulk', 'ajax_import', 'ajax_collection_delete' ) as $method ) {
+		$result = $call( $admin, $method, array( 'id' => $review ) );
+		$check( false === ( $result['json']['success'] ?? null ), 'non-member rejected by ' . $method );
+	}
+	$result = $admin_post( array( $admin, 'export_request' ), 'ashbte_export' );
+	$check( null === $result['return'] && false !== strpos( $result['message'], 'permission' ), 'non-member cannot export the main site' );
+	$result = $admin_post( array( $admin, 'save_settings' ), 'ashbte_save_settings' );
+	$check( false !== strpos( $result['message'], 'permission' ), 'non-member cannot change main site settings' );
+	switch_to_blog( $site );
+	wp_set_current_user( $outsider );
+	$result = $admin_post( array( $admin, 'export_request' ), 'ashbte_export' );
+	$check( is_array( $result['return'] ), 'site administrator can export their own site' );
+	wp_set_current_user( $users['editor'] );
+	$result = $call( $admin, 'ajax_list', array( 'collection' => 0 ) );
+	$check( false === $result['json']['success'], 'main-site editor is rejected on a site they do not belong to' );
+	restore_current_blog();
+	wp_set_current_user( $administrator );
+	fwrite( STDOUT, "OK: multisite non-members and other-site administrators are rejected\n" );
+}
+wp_set_current_user( 0 );
+
+remove_filter( 'wp_die_ajax_handler', $die_handler );
 
 $ashbte_diag_admin = get_users( array( 'role' => 'administrator', 'number' => 1 ) )[0];
 wp_set_current_user( 0 );
