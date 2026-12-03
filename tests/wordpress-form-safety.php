@@ -21,15 +21,61 @@ $col = $data->save_collection( array( 'name' => 'Safe submissions' ) );
 $target = $col['id'] . ':0';
 $time = time();
 $base = array( 'ashbte_nonce' => wp_create_nonce( ASHBTE_Render::NONCE ), 'ashbte_target' => $target, 'ashbte_token' => $time . '.' . substr( wp_hash( 'ashbte_form|' . $time . '|' . $target ), 0, 20 ), 'author' => 'Safety reviewer', 'email' => 'safe@example.test', 'content' => 'A valid personal review.', 'rating' => '5', 'consent' => '1' );
-$send = static function ( $fields, $ip = '192.0.2.201' ) use ( $base ) {
+$proxy_headers = array( 'HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP', 'HTTP_CLIENT_IP', 'HTTP_FORWARDED' );
+$send = static function ( $fields, $ip = '192.0.2.201', $headers = array() ) use ( $base, $proxy_headers ) {
 	$_POST = array_merge( $base, $fields );
 	$_SERVER['REMOTE_ADDR'] = $ip;
+	foreach ( $proxy_headers as $header ) {
+		unset( $_SERVER[ $header ] );
+	}
+	foreach ( $headers as $header => $value ) {
+		$_SERVER[ $header ] = $value;
+	}
 	try {
 		ASHBTE_Form::instance()->handle();
 	} catch ( ASHBTE_Form_Test_Redirect $result ) {
 		return $result->getMessage();
+	} finally {
+		foreach ( $proxy_headers as $header ) {
+			unset( $_SERVER[ $header ] );
+		}
 	}
 	throw new RuntimeException( 'Missing form response' );
+};
+class ASHBTE_Form_Test_Ajax_End extends RuntimeException {}
+$ajax_end = static function () {
+	return static function () {
+		throw new ASHBTE_Form_Test_Ajax_End();
+	};
+};
+/** Call the public, cache-safe refresh endpoint the way the script does and decode its JSON. */
+$refresh = static function ( $post ) use ( $ajax_end ) {
+	$_POST = array_merge( array( 'action' => 'ashbte_public_nonce' ), $post );
+	add_filter( 'wp_doing_ajax', '__return_true' );
+	add_filter( 'wp_die_ajax_handler', $ajax_end );
+	ob_start();
+	try {
+		ASHBTE_Render::instance()->ajax_public_nonce();
+	} catch ( ASHBTE_Form_Test_Ajax_End $end ) {
+		unset( $end ); // wp_send_json() always ends the request.
+	} finally {
+		$output = (string) ob_get_clean();
+		remove_filter( 'wp_doing_ajax', '__return_true' );
+		remove_filter( 'wp_die_ajax_handler', $ajax_end );
+		$_POST = array();
+	}
+	$json = json_decode( $output, true );
+	if ( ! is_array( $json ) || empty( $json['success'] ) ) {
+		throw new RuntimeException( 'Form safety: refresh endpoint returned ' . $output );
+	}
+	return $json['data'];
+};
+$count = static function ( $search ) use ( $data ) {
+	$found = 0;
+	foreach ( array( 'any', 'trash' ) as $status ) {
+		$found += (int) $data->query( array( 'search' => $search, 'status' => $status ) )['total'];
+	}
+	return $found;
 };
 try {
 	$check( 'expired' === $send( array( 'ashbte_nonce' => '' ) ), 'missing nonce is rejected' );
@@ -71,9 +117,71 @@ try {
 	remove_filter( 'wp_insert_post_empty_content', $block_save );
 	$check( false === get_option( $lock ), 'save failure releases its lease' );
 	$check( 'thanks' === $send( array( 'content' => 'Temporarily failed review' ), $ip ), 'failed save can be retried successfully' );
+
+	// Bots that fill the hidden field get the normal thanks response, and nothing is stored or counted.
+	$ip = '192.0.2.203';
+	$check( 'thanks' === $send( array( 'ashbte_website' => 'https://spam.example', 'content' => 'Honeypot spam review' ), $ip ), 'honeypot submission receives the normal thanks response' );
+	$check( 0 === $count( 'Honeypot spam review' ), 'honeypot submission saves no review in any status' );
+	$check( false === get_transient( 'ashbte_rate_' . substr( wp_hash( $ip ), 0, 16 ) ), 'honeypot submission does not use the rate budget' );
+
+	// The rate limit keys on REMOTE_ADDR only; spoofable proxy headers cannot buy a new budget.
+	$ip = '192.0.2.204';
+	foreach ( range( 1, 5 ) as $i ) {
+		$spoofed = array(
+			'HTTP_X_FORWARDED_FOR' => '198.51.100.' . $i . ', 203.0.113.' . $i,
+			'HTTP_X_REAL_IP'       => '198.51.100.' . ( 50 + $i ),
+			'HTTP_CLIENT_IP'       => '198.51.100.' . ( 100 + $i ),
+			'HTTP_FORWARDED'       => 'for=198.51.100.' . ( 150 + $i ),
+		);
+		$check( 'thanks' === $send( array( 'content' => 'Spoofed proxy review ' . $i ), $ip, $spoofed ), 'review within the shared budget is accepted' );
+	}
+	$check( 'limit' === $send( array( 'content' => 'Spoofed proxy sixth' ), $ip, array( 'HTTP_X_FORWARDED_FOR' => '198.51.100.99' ) ), 'a new X-Forwarded-For value with the same REMOTE_ADDR shares the rate limit' );
+	$check( 'limit' === $send( array( 'content' => 'Spoofed proxy seventh' ), $ip ), 'the same REMOTE_ADDR without proxy headers shares the rate limit' );
+	$check( 0 === $count( 'Spoofed proxy sixth' ) + $count( 'Spoofed proxy seventh' ), 'rate-limited reviews are not stored' );
+
+	// After WordPress salts change, a cached form's signed target must be recoverable without a cache purge.
+	$ip = '192.0.2.205';
+	$html = do_shortcode( '[ashbte_form collection="' . (int) $col['id'] . '"]' );
+	$check( (bool) preg_match( '/name="ashbte_target" value="([^"]+)"/', $html, $rendered_target ) && (bool) preg_match( '/name="ashbte_token" value="([^"]+)"/', $html, $rendered_token ), 'form renders a signed target' );
+	$check( 'thanks' === $send( array( 'ashbte_target' => $rendered_target[1], 'ashbte_token' => $rendered_token[1], 'content' => 'Rendered form review' ), $ip ), 'rendered form token is accepted before the salts change' );
+	$rotate = static function ( $salt ) {
+		return $salt . '|rotated-for-test';
+	};
+	add_filter( 'salt', $rotate );
+	try {
+		$fresh = $refresh( array( 'targets' => array( $rendered_target[1] ) ) );
+		$check( ! empty( $fresh['nonce'] ) && (bool) wp_verify_nonce( $fresh['nonce'], ASHBTE_Render::NONCE ), 'refresh returns a nonce valid under the new salts' );
+		$check( 'expired' === $send( array( 'ashbte_nonce' => $fresh['nonce'], 'ashbte_target' => $rendered_target[1], 'ashbte_token' => $rendered_token[1], 'content' => 'Salt rotation review' ), $ip ), 'the cached signature itself is no longer valid after the salts change' );
+		$token = $fresh['tokens'][ $rendered_target[1] ] ?? '';
+		$check( '' !== $token && $token !== $rendered_token[1], 'refresh re-signs the cached form target' );
+		$check( 'thanks' === $send( array( 'ashbte_nonce' => $fresh['nonce'], 'ashbte_target' => $rendered_target[1], 'ashbte_token' => $token, 'content' => 'Salt rotation review' ), $ip ), 'a cached form submits successfully with the re-signed target' );
+		$check( 1 === $count( 'Salt rotation review' ), 'the recovered submission is saved once' );
+		$check( 'expired' === $send( array( 'ashbte_nonce' => $fresh['nonce'], 'ashbte_target' => $col['id'] . ':777', 'ashbte_token' => $token, 'content' => 'Moved target review' ), $ip ), 'a re-signed token stays bound to its own target' );
+
+		// Only well-formed targets for existing collections are signed, and the list is bounded.
+		$hostile = $refresh( array( 'targets' => array( '999999999:0', 'not-a-target', $col['id'] . ':0:1', array( 'nested' ), str_repeat( '9', 60 ) . ':0' ) ) );
+		$check( empty( $hostile['tokens'] ), 'malformed or unknown targets are never signed' );
+		$private = wp_insert_post( array( 'post_type' => 'post', 'post_status' => 'private', 'post_title' => 'Private product stand-in' ) );
+		$public  = wp_insert_post( array( 'post_type' => 'post', 'post_status' => 'publish', 'post_title' => 'Public product stand-in' ) );
+		$scoped  = $refresh( array( 'targets' => array( $col['id'] . ':' . $private, $col['id'] . ':' . $public, $col['id'] . ":0\n" ) ) );
+		$check( array( $col['id'] . ':' . $public ) === array_keys( $scoped['tokens'] ), 'only targets a public page could render are signed' );
+		wp_delete_post( $private, true );
+		wp_delete_post( $public, true );
+		$extra = array();
+		foreach ( range( 1, 24 ) as $i ) {
+			$extra[] = $data->save_collection( array( 'name' => 'Refresh bound ' . $i ) )['id'] . ':0';
+		}
+		$many = $refresh( array( 'targets' => $extra ) );
+		$check( 20 === count( $many['tokens'] ), 'one refresh signs a bounded number of targets' );
+		$plain = $refresh( array() );
+		$check( ! empty( $plain['nonce'] ) && array() === $plain['tokens'], 'a refresh without targets still returns a nonce' );
+	} finally {
+		remove_filter( 'salt', $rotate );
+	}
 } finally {
 	remove_filter( 'wp_redirect', $redirect, 1 );
 	update_option( ASHBTE_SETTINGS_OPTION, $old_settings );
 	$_POST = array();
+	unset( $_SERVER['REMOTE_ADDR'] );
 }
-fwrite( STDOUT, "OK: public form validation and retries passed\n" );
+fwrite( STDOUT, "OK: public form validation, retries, honeypot, proxy-header rate limit and salt-rotation recovery passed\n" );
