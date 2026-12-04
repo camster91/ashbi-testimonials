@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Build the install ZIP from an explicit runtime allowlist. Tests, CI and docs stay out.
+# Build the install ZIP from an explicit runtime allowlist of committed files (git archive
+# of HEAD), so untracked or ignored local files such as .DS_Store or source maps never
+# ship. Tests, CI and docs stay out. Commit changes before packaging.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -11,8 +13,14 @@ stable_version=$(sed -n 's/^Stable tag: *//p' readme.txt | tr -d '\r')
 for metadata in blocks/*/block.json; do
   grep -q '"version": "'"$version"'"' "$metadata" || { echo "Block version mismatch: $metadata" >&2; exit 1; }
 done
+runtime=(ashbi-testimonials.php uninstall.php readme.txt LICENSE admin assets blocks includes languages)
+if [[ -n "$(git status --porcelain --untracked-files=no -- "${runtime[@]}")" ]]; then
+  echo 'Warning: uncommitted changes to plugin files are not packaged; the ZIP is built from HEAD.' >&2
+fi
 rm -rf release dist
-mkdir -p release/ashbi-testimonials dist
-cp -r ashbi-testimonials.php uninstall.php readme.txt LICENSE admin assets blocks includes languages release/ashbi-testimonials/
-(cd release && zip -qr "../dist/ashbi-testimonials-${version}.zip" ashbi-testimonials)
+mkdir -p release dist
+# Dotfiles and source maps are excluded even if one is ever committed; check-package.sh verifies the result.
+git archive --format=tar --prefix=ashbi-testimonials/ HEAD -- "${runtime[@]}" \
+  ':(exclude,glob)**/.*' ':(exclude,glob)**/.*/**' ':(exclude,glob)**/*.map' | tar -x -C release
+(cd release && zip -qrX "../dist/ashbi-testimonials-${version}.zip" ashbi-testimonials)
 echo "dist/ashbi-testimonials-${version}.zip"

@@ -33,9 +33,21 @@ jobs:
         run: node --test tests/*test.cjs
       - name: JavaScript syntax
         run: node --check assets/js/admin.js && node --check assets/js/frontend.js && node --check assets/js/blocks.js
+      - name: Plant stray local files that must never ship
+        if: matrix.php == '8.2'
+        # Untracked and git-ignored leftovers from a developer machine or build tool.
+        run: |
+          touch assets/.DS_Store includes/.DS_Store assets/js/frontend.js.map
+          mkdir -p admin/.wordpress-org assets/.cache
+          touch admin/.wordpress-org/banner-772x250.png assets/.cache/build.log
       - name: Package
         if: matrix.php == '8.2'
         run: bash scripts/package.sh
+      - name: Check package contents
+        if: matrix.php == '8.2'
+        run: |
+          unzip -Z1 dist/*.zip
+          bash scripts/check-package.sh dist/*.zip
       - uses: WordPress/plugin-check-action@10857da14b6c2246d15402b3e69f777edcf8c12e
         if: matrix.php == '8.2'
         with:

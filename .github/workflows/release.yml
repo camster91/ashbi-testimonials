@@ -38,6 +38,7 @@ jobs:
           version=${package#dist/ashbi-testimonials-}
           version=${version%.zip}
           unzip -tq "$package"
+          bash scripts/check-package.sh "$package"
           {
             printf '## What’s new\n\n'
             awk -v heading="= $version =" '$0 == heading { show=1; next } show && /^= / { exit } show { print }' readme.txt
