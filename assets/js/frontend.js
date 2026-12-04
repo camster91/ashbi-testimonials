@@ -196,6 +196,12 @@
 	// Keep review text in the form on errors; no browser storage or personal data in URLs.
 	async function submitReview( form ) {
 		if ( form.getAttribute( 'aria-busy' ) === 'true' ) { return; }
+		// The server rejects a missing rating too; this only saves a round trip when validation is skipped.
+		if ( ratingMissing( form ) ) {
+			markRating( form, true ).focus();
+			return;
+		}
+		markRating( form, false );
 		const button = form.querySelector( '[type="submit"]' );
 		const label = button.textContent;
 		const wrapper = form.closest( '.ashbte-form-wrap' );
@@ -247,7 +253,10 @@
 		note.textContent = messages[ status ] || messages.error || 'Your review could not be saved. Please try again.';
 		if ( success ) { form.reset(); }
 		const field = invalidField && form.elements.namedItem( 'ashbte_custom[' + invalidField + ']' );
-		if ( field ) {
+		const firstStar = status === 'rating' && markRating( form, true );
+		if ( firstStar ) {
+			firstStar.focus();
+		} else if ( field ) {
 			note.id = wrapper.id + '-notice';
 			field.setAttribute( 'aria-invalid', 'true' );
 			field.setAttribute( 'aria-errormessage', note.id );
@@ -261,9 +270,55 @@
 		}
 	}
 
+	// Shown stars are required. The radios are visually hidden, so explain a missing rating
+	// next to the stars (announced, and described on focus) instead of in a native bubble.
+	function ratingGroup( form ) {
+		return form.querySelector( '.ashbte-form__rating[aria-required="true"]' );
+	}
+
+	function ratingMissing( form ) {
+		const group = ratingGroup( form );
+		return !! group && ! group.querySelector( 'input[name="rating"]:checked' );
+	}
+
+	/** Mark or clear the rating error; returns the first star to focus, or null without stars. */
+	function markRating( form, invalid ) {
+		const group = ratingGroup( form );
+		if ( ! group ) { return null; }
+		const radios = Array.from( group.querySelectorAll( 'input[name="rating"]' ) );
+		radios.forEach( ( radio ) => {
+			if ( invalid ) { radio.setAttribute( 'aria-invalid', 'true' ); } else { radio.removeAttribute( 'aria-invalid' ); }
+		} );
+		const error = form.querySelector( '.ashbte-form__field-error' );
+		if ( error ) {
+			error.textContent = invalid ? ( ( cfg.form && cfg.form.rating ) || 'Choose a star rating from 1 to 5.' ) : '';
+			error.hidden = ! invalid;
+		}
+		return radios[ 0 ] || null;
+	}
+
+	function ratingInvalid( event ) {
+		const radio = event.target;
+		if ( ! radio.form || ! radio.matches( '.ashbte-form__rating input' ) ) { return; }
+		event.preventDefault();
+		const first = markRating( radio.form, true );
+		// The browser focuses the first invalid field it still reports; only take focus when stars are the only problem.
+		if ( first && ! radio.form.querySelector( 'input:invalid:not([name="rating"]), textarea:invalid, select:invalid' ) ) {
+			first.focus();
+		}
+	}
+
+	function ratingChanged( event ) {
+		if ( event.target.form && event.target.matches( '.ashbte-form__rating input' ) ) {
+			markRating( event.target.form, false );
+		}
+	}
+
 	document.addEventListener( 'submit', ( event ) => {
 		if ( event.target.matches( '.ashbte-form' ) ) { event.preventDefault(); submitReview( event.target ); }
 	} );
+	document.addEventListener( 'invalid', ratingInvalid, true );
+	document.addEventListener( 'change', ratingChanged );
 
 	function init( root = document ) {
 		root.querySelectorAll( '[data-ashbte-slider]' ).forEach( initSlider );

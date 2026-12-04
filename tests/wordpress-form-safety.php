@@ -23,7 +23,8 @@ $time = time();
 $base = array( 'ashbte_nonce' => wp_create_nonce( ASHBTE_Render::NONCE ), 'ashbte_target' => $target, 'ashbte_token' => $time . '.' . substr( wp_hash( 'ashbte_form|' . $time . '|' . $target ), 0, 20 ), 'author' => 'Safety reviewer', 'email' => 'safe@example.test', 'content' => 'A valid personal review.', 'rating' => '5', 'consent' => '1' );
 $proxy_headers = array( 'HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP', 'HTTP_CLIENT_IP', 'HTTP_FORWARDED' );
 $send = static function ( $fields, $ip = '192.0.2.201', $headers = array() ) use ( $base, $proxy_headers ) {
-	$_POST = array_merge( $base, $fields );
+	// A null value leaves the field out of the request entirely.
+	$_POST = array_filter( array_merge( $base, $fields ), static fn( $value ) => null !== $value );
 	$_SERVER['REMOTE_ADDR'] = $ip;
 	foreach ( $proxy_headers as $header ) {
 		unset( $_SERVER[ $header ] );
@@ -118,6 +119,63 @@ try {
 	$check( false === get_option( $lock ), 'save failure releases its lease' );
 	$check( 'thanks' === $send( array( 'content' => 'Temporarily failed review' ), $ip ), 'failed save can be retried successfully' );
 
+	// Star rating: required whenever the rendered form shows stars; never stored when it does not.
+	$render = static function ( $atts = '' ) use ( $col ) {
+		$html = do_shortcode( '[ashbte_form collection="' . $col['id'] . '"' . $atts . ']' );
+		preg_match( '/name="ashbte_target" value="([^"]*)"/', $html, $target_match );
+		preg_match( '/name="ashbte_token" value="([^"]*)"/', $html, $token_match );
+		return array(
+			'html'   => $html,
+			'fields' => array(
+				'ashbte_target' => html_entity_decode( $target_match[1] ?? '' ),
+				'ashbte_token'  => html_entity_decode( $token_match[1] ?? '' ),
+			),
+		);
+	};
+	$pending_by = static function ( $author ) use ( $data, $col ) {
+		return $data->query( array( 'collection' => $col['id'], 'status' => 'pending', 'search' => $author ) )['items'];
+	};
+	$stars = $render();
+	$check( '' !== $stars['fields']['ashbte_token'], 'star form renders a signed token' );
+	$check( 5 === preg_match_all( '/<input type="radio"[^>]*name="rating"[^>]*\srequired/', $stars['html'] ), 'every star radio is required' );
+	$check( 0 === preg_match( '/<input type="radio"[^>]*name="rating"[^>]*checked/', $stars['html'] ), 'no star is preselected, so the visitor must choose one' );
+	$check( 1 === preg_match( '/<fieldset[^>]*class="ashbte-form__rating"[^>]*aria-required="true"/', $stars['html'] ), 'star group is announced as required' );
+	$check( 1 === preg_match( '/<fieldset[^>]*class="ashbte-form__rating"[^>]*aria-describedby="([^"]+)"/', $stars['html'], $described ) && false !== strpos( $stars['html'], 'id="' . $described[1] . '"' ), 'star group points at its error message element' );
+	$stars_ip = '192.0.2.211';
+	$check( 'rating' === $send( array_merge( $stars['fields'], array( 'rating' => null, 'author' => 'Missing rating reviewer' ) ), $stars_ip ), 'stars shown and no rating is rejected with the rating error' );
+	$check( array() === $pending_by( 'Missing rating reviewer' ), 'a missing rating saves no pending review' );
+	foreach ( array( '', '0', '6', 'x' ) as $rating ) {
+		$check( 'rating' === $send( array_merge( $stars['fields'], array( 'rating' => $rating, 'author' => 'Bad rating reviewer' ) ), $stars_ip ), 'stars shown and rating "' . $rating . '" is rejected with the rating error' );
+	}
+	foreach ( array( '-1', '2.5', 'five', '10' ) as $rating ) {
+		$check( 'thanks' !== $send( array_merge( $stars['fields'], array( 'rating' => $rating, 'author' => 'Bad rating reviewer' ) ), $stars_ip ), 'stars shown and rating "' . $rating . '" is rejected' );
+	}
+	$check( array() === $pending_by( 'Bad rating reviewer' ), 'invalid ratings save no pending review' );
+	// A fresh collection keeps the first rendered form ID predictable for the no-JavaScript notice.
+	$notice_col = $data->save_collection( array( 'name' => 'Rating notice submissions' ) );
+	$_GET = array( 'ashbte_notice' => wp_create_nonce( 'ashbte_form_status' ), 'ashbte_status' => 'rating', 'ashbte_form' => 'ashbte-form-' . $notice_col['id'] );
+	$notice = do_shortcode( '[ashbte_form collection="' . $notice_col['id'] . '"]' );
+	$_GET = array();
+	$check( false !== strpos( $notice, 'role="alert"' ) && false !== strpos( $notice, esc_html__( 'Choose a star rating from 1 to 5.', 'ashbi-testimonials' ) ), 'the rating error is shown as a translatable alert without JavaScript' );
+	foreach ( array( '1', '3', '5' ) as $rating ) {
+		$check( 'thanks' === $send( array_merge( $stars['fields'], array( 'rating' => $rating, 'author' => 'Rated reviewer ' . $rating ) ), $stars_ip ), 'stars shown and rating ' . $rating . ' is accepted' );
+		$saved = $pending_by( 'Rated reviewer ' . $rating );
+		$check( 1 === count( $saved ) && (int) $rating === $saved[0]['rating'], 'rating ' . $rating . ' is stored on the pending review' );
+	}
+	$tampered = $stars['fields'];
+	$tampered['ashbte_target'] = preg_replace( '/:1$/', ':0', $tampered['ashbte_target'] );
+	$check( $tampered['ashbte_target'] !== $stars['fields']['ashbte_target'], 'star form target carries its rating mode' );
+	$check( 'expired' === $send( array_merge( $tampered, array( 'rating' => null, 'author' => 'Tampered rating reviewer' ) ), '192.0.2.212' ), 'switching a star form to no-star mode breaks its signature' );
+	$plain = $render( ' rating="0"' );
+	$check( false === strpos( $plain['html'], 'name="rating"' ), 'form without stars renders no rating field' );
+	$plain_ip = '192.0.2.213';
+	$check( 'thanks' === $send( array_merge( $plain['fields'], array( 'rating' => null, 'author' => 'Unrated reviewer' ) ), $plain_ip ), 'stars hidden and no rating is accepted' );
+	$saved = $pending_by( 'Unrated reviewer' );
+	$check( 1 === count( $saved ) && 0 === $saved[0]['rating'], 'stars hidden saves the review without a rating' );
+	$check( 'thanks' === $send( array_merge( $plain['fields'], array( 'rating' => '4', 'author' => 'Injected rating reviewer' ) ), $plain_ip ), 'stars hidden ignores a posted rating' );
+	$saved = $pending_by( 'Injected rating reviewer' );
+	$check( 1 === count( $saved ) && 0 === $saved[0]['rating'], 'stars hidden never stores a posted rating' );
+
 	// Bots that fill the hidden field get the normal thanks response, and nothing is stored or counted.
 	$ip = '192.0.2.203';
 	$check( 'thanks' === $send( array( 'ashbte_website' => 'https://spam.example', 'content' => 'Honeypot spam review' ), $ip ), 'honeypot submission receives the normal thanks response' );
@@ -159,8 +217,10 @@ try {
 		$check( 'expired' === $send( array( 'ashbte_nonce' => $fresh['nonce'], 'ashbte_target' => $col['id'] . ':777', 'ashbte_token' => $token, 'content' => 'Moved target review' ), $ip ), 'a re-signed token stays bound to its own target' );
 
 		// Only well-formed targets for existing collections are signed, and the list is bounded.
-		$hostile = $refresh( array( 'targets' => array( '999999999:0', 'not-a-target', $col['id'] . ':0:1', array( 'nested' ), str_repeat( '9', 60 ) . ':0' ) ) );
+		$hostile = $refresh( array( 'targets' => array( '999999999:0', 'not-a-target', $col['id'] . ':0:2', $col['id'] . ':0:1:1', array( 'nested' ), str_repeat( '9', 60 ) . ':0' ) ) );
 		$check( empty( $hostile['tokens'] ), 'malformed or unknown targets are never signed' );
+		$modes = $refresh( array( 'targets' => array( $col['id'] . ':0:1', $col['id'] . ':0:0', $col['id'] . ':0' ) ) );
+		$check( 3 === count( $modes['tokens'] ), 'targets with a star-mode suffix, and legacy targets without one, are re-signed' );
 		$private = wp_insert_post( array( 'post_type' => 'post', 'post_status' => 'private', 'post_title' => 'Private product stand-in' ) );
 		$public  = wp_insert_post( array( 'post_type' => 'post', 'post_status' => 'publish', 'post_title' => 'Public product stand-in' ) );
 		$scoped  = $refresh( array( 'targets' => array( $col['id'] . ':' . $private, $col['id'] . ':' . $public, $col['id'] . ":0\n" ) ) );
@@ -182,6 +242,7 @@ try {
 	remove_filter( 'wp_redirect', $redirect, 1 );
 	update_option( ASHBTE_SETTINGS_OPTION, $old_settings );
 	$_POST = array();
+	$_GET  = array();
 	unset( $_SERVER['REMOTE_ADDR'] );
 }
 fwrite( STDOUT, "OK: public form validation, retries, honeypot, proxy-header rate limit and salt-rotation recovery passed\n" );

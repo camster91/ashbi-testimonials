@@ -39,6 +39,50 @@ test('a stalled nonce refresh is aborted and falls back so form and Load more re
  assert.equal(await context.freshNonce(),'page-nonce');
  assert.equal(calls,2,'a failed refresh is retried on the next interaction');
 });
+function ratingHarness(responseQuery='ashbte_status=thanks',checked=false){
+ let sent=false,reset=false;
+ const element=()=>({attrs:{},setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];},getAttribute(k){return this.attrs[k]??null;},focus(){this.focused=true;}});
+ const radios=[1,2,3,4,5].map(value=>Object.assign(element(),{value:String(value),matches:s=>s==='.ashbte-form__rating input'}));
+ const error=Object.assign(element(),{hidden:true,textContent:''});
+ const group={querySelectorAll:s=>s==='input[name="rating"]'?radios:[],querySelector:s=>s==='input[name="rating"]:checked'?(checked?radios[2]:null):null};
+ const note={setAttribute(k,v){this[k]=v;},focus(){this.focused=true;}};
+ const button={textContent:'Submit review',disabled:false};
+ const attributes={action:'https://example.test/wp-admin/admin-post.php'};
+ const form={elements:{namedItem:()=>null},getAttribute:key=>attributes[key]??null,setAttribute:(k,v)=>attributes[k]=v,removeAttribute:key=>delete attributes[key],
+  querySelector:s=>s.startsWith('[type')?button:s==='.ashbte-form__rating[aria-required="true"]'?group:s==='.ashbte-form__field-error'?error:null,
+  closest:()=>({id:'review-form',querySelector:()=>note}),reset(){reset=true;}};
+ radios.forEach(radio=>{radio.form=form;});
+ const context={cfg:{form:{rating:'Choose a star rating from 1 to 5.',error:'Try again'}},t:(_key,fallback)=>fallback,FormData:class {set(){} append(){}},freshNonce:async()=>'test-nonce',AbortController,URL,setTimeout,clearTimeout,document:{},async fetch(){sent=true;return {ok:true,url:'https://example.test/reviews/?'+responseQuery};}};
+ vm.createContext(context);
+ vm.runInContext(source.slice(source.indexOf('async function submitReview('),source.indexOf("\n\tdocument.addEventListener( 'submit'")),context);
+ return {context,form,radios,error,note,get sent(){return sent;},get reset(){return reset;}};
+}
+test('a required star rating left empty is explained in the page and focused without sending',async()=>{
+ const h=ratingHarness();await h.context.submitReview(h.form);
+ assert.equal(h.sent,false,'no request is sent without a rating');
+ assert.equal(h.error.hidden,false);assert.match(h.error.textContent,/star rating/);
+ assert.ok(h.radios.every(r=>r.attrs['aria-invalid']==='true'),'every star is marked invalid');
+ assert.equal(h.radios[0].focused,true,'keyboard focus moves to the first star');
+ h.context.ratingChanged({target:h.radios[3]});
+ assert.equal(h.error.hidden,true);assert.equal(h.error.textContent,'');
+ assert.ok(h.radios.every(r=>r.attrs['aria-invalid']===undefined),'choosing a star clears the error');
+});
+test('a chosen star rating submits normally',async()=>{
+ const h=ratingHarness('ashbte_status=thanks',true);await h.context.submitReview(h.form);
+ assert.equal(h.sent,true);assert.equal(h.reset,true);assert.equal(h.error.hidden,true);
+});
+test('the server rating error marks and focuses the stars without discarding the review',async()=>{
+ const h=ratingHarness('ashbte_status=rating',true);await h.context.submitReview(h.form);
+ assert.equal(h.reset,false);assert.equal(h.radios[0].focused,true);
+ assert.match(h.note.textContent,/star rating/);assert.equal(h.note.role,'alert');
+ assert.ok(h.radios.every(r=>r.attrs['aria-invalid']==='true'));
+});
+test('native validation of an empty star rating shows the in-page message instead of a hidden-input bubble',()=>{
+ const h=ratingHarness();let prevented=false;
+ h.form.querySelector=(orig=>s=>s.startsWith('input:invalid')?null:orig(s))(h.form.querySelector);
+ h.context.ratingInvalid({target:h.radios[0],preventDefault(){prevented=true;}});
+ assert.equal(prevented,true);assert.equal(h.error.hidden,false);assert.equal(h.radios[0].focused,true);
+});
 test('a cached form submits with the target token re-signed by the refresh endpoint',async()=>{
  const h=formHarness(false,'ashbte_status=thanks',{'7:0':'1700000000.resigned'});await h.run();
  assert.equal(h.bodies[0].values.ashbte_nonce,'test-nonce');

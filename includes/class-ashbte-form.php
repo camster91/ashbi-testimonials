@@ -51,11 +51,11 @@ class ASHBTE_Form {
 	 * its collection does not exist or its product is not a public post. A form can
 	 * only ever be rendered for such targets, so signing them reveals nothing new.
 	 *
-	 * @param string $target "collection:product" as rendered in the form.
+	 * @param string $target "collection:product[:stars]" as rendered in the form.
 	 * @return string
 	 */
 	public function sign_target( $target ) {
-		if ( ! is_string( $target ) || strlen( $target ) > self::FIELD_LIMITS['ashbte_target'] || ! preg_match( '/^(\d+):(\d+)$/D', $target, $parts ) ) {
+		if ( ! is_string( $target ) || strlen( $target ) > self::FIELD_LIMITS['ashbte_target'] || ! preg_match( '/^(\d+):(\d+)(?::[01])?$/D', $target, $parts ) ) {
 			return '';
 		}
 		$term    = get_term( (int) $parts[1], ASHBTE_Data::TAXONOMY );
@@ -90,7 +90,9 @@ class ASHBTE_Form {
 		}
 
 		$product_id = 'current' === $atts['product'] ? (int) get_the_ID() : absint( $atts['product'] );
-		$target     = $term->term_id . ':' . $product_id;
+		$stars      = '0' !== (string) $atts['rating'];
+		// The signed target records whether stars are shown, so the server knows a rating is required.
+		$target     = $term->term_id . ':' . $product_id . ':' . ( $stars ? '1' : '0' );
 		$fields     = array_map( 'trim', explode( ',', (string) $atts['fields'] ) );
 		$form_id    = 'ashbte-form-' . $term->term_id . ( $product_id ? '-' . $product_id : '' );
 		$this->form_counts[ $form_id ] = ( $this->form_counts[ $form_id ] ?? 0 ) + 1;
@@ -118,7 +120,7 @@ class ASHBTE_Form {
 			<?php if ( 'thanks' === $status ) : ?>
 				<p class="ashbte-form__notice ashbte-form__notice--ok" role="status"><?php esc_html_e( 'Thank you! Your review was received and will appear once approved.', 'ashbi-testimonials' ); ?></p>
 			<?php elseif ( $status ) : ?>
-				<p class="ashbte-form__notice ashbte-form__notice--error" role="alert"><?php echo esc_html( $this->message( $status ) ); ?></p>
+				<p class="ashbte-form__notice ashbte-form__notice--error" id="<?php echo esc_attr( $form_id . '-notice' ); ?>" role="alert"><?php echo esc_html( $this->message( $status ) ); ?></p>
 			<?php endif; ?>
 			<form class="ashbte-form" data-ashbte-product="<?php echo class_exists( 'WooCommerce' ) ? (int) $product_id : 0; ?>" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<?php if ( '' !== $atts['title'] ) : ?>
@@ -131,14 +133,16 @@ class ASHBTE_Form {
 				<input type="hidden" name="ashbte_token" value="<?php echo esc_attr( $this->token( time(), $target ) ); ?>" />
 				<div class="ashbte-form__hp" aria-hidden="true"><label>Website <input type="text" name="ashbte_website" tabindex="-1" autocomplete="off" /></label></div>
 
-				<?php if ( '0' !== $atts['rating'] ) : ?>
-					<fieldset class="ashbte-form__rating">
-						<legend><?php esc_html_e( 'Your rating', 'ashbi-testimonials' ); ?></legend>
+				<?php if ( $stars ) : ?>
+					<?php $rating_invalid = 'rating' === $status; ?>
+					<fieldset class="ashbte-form__rating" role="radiogroup" aria-labelledby="<?php echo esc_attr( $form_id . '-rating-label' ); ?>" aria-required="true" aria-describedby="<?php echo esc_attr( $form_id . '-rating-error' ); ?>">
+						<legend id="<?php echo esc_attr( $form_id . '-rating-label' ); ?>"><?php esc_html_e( 'Your rating', 'ashbi-testimonials' ); ?> <span aria-hidden="true">*</span></legend>
 						<?php for ( $i = 1; $i <= 5; $i++ ) : ?>
-							<input type="radio" id="<?php echo esc_attr( $form_id . '-r' . $i ); ?>" name="rating" value="<?php echo (int) $i; ?>" <?php checked( 5, $i ); ?> />
+							<input type="radio" id="<?php echo esc_attr( $form_id . '-r' . $i ); ?>" name="rating" value="<?php echo (int) $i; ?>" required<?php echo $rating_invalid ? ' aria-invalid="true"' : ''; ?> />
 							<label for="<?php echo esc_attr( $form_id . '-r' . $i ); ?>" title="<?php echo esc_attr( sprintf( /* translators: %d: stars */ _n( '%d star', '%d stars', $i, 'ashbi-testimonials' ), $i ) ); ?>"><span class="screen-reader-text"><?php echo esc_html( sprintf( /* translators: %d: stars */ _n( '%d star', '%d stars', $i, 'ashbi-testimonials' ), $i ) ); ?></span></label>
 						<?php endfor; ?>
 					</fieldset>
+					<p class="ashbte-form__field-error" id="<?php echo esc_attr( $form_id . '-rating-error' ); ?>" role="alert"<?php echo $rating_invalid ? '' : ' hidden'; ?>><?php echo $rating_invalid ? esc_html( $this->message( 'rating' ) ) : ''; ?></p>
 				<?php endif; ?>
 
 				<div class="ashbte-form__row">
@@ -174,6 +178,7 @@ class ASHBTE_Form {
 	private function message( $code ) {
 		$messages = array(
 			'invalid' => __( 'Please fill in your name, email and review, and accept the consent box.', 'ashbi-testimonials' ),
+			'rating'  => __( 'Choose a star rating from 1 to 5.', 'ashbi-testimonials' ),
 			'custom_invalid' => __( 'Check the additional questions on the review form and try again.', 'ashbi-testimonials' ),
 			'custom_url' => __( 'Enter a complete website address starting with https:// or http://.', 'ashbi-testimonials' ),
 			'expired' => __( 'The form expired. Please reload the page and try again.', 'ashbi-testimonials' ),
@@ -277,7 +282,8 @@ class ASHBTE_Form {
 		$target = isset( $_POST['ashbte_target'] ) ? sanitize_text_field( wp_unslash( $_POST['ashbte_target'] ) ) : '';
 		$token  = isset( $_POST['ashbte_token'] ) ? sanitize_text_field( wp_unslash( $_POST['ashbte_token'] ) ) : '';
 		$time   = (int) strtok( $token, '.' );
-		if ( ! preg_match( '/^\d+:\d+$/', $target ) || ! hash_equals( $this->token( $time, $target ), $token ) ) {
+		// Targets end in :1 (stars shown) or :0 (no stars). Forms cached before this was signed have no suffix.
+		if ( ! preg_match( '/^\d+:\d+(?::[01])?$/', $target ) || ! hash_equals( $this->token( $time, $target ), $token ) ) {
 			$go( 'expired' );
 		}
 
@@ -290,7 +296,10 @@ class ASHBTE_Form {
 		}
 		$ip_key = 'ashbte_rate_' . substr( wp_hash( $ip_address ), 0, 16 );
 
-		list( $term_id, $product_id ) = array_map( 'intval', explode( ':', $target ) );
+		$parts       = explode( ':', $target );
+		$term_id     = (int) $parts[0];
+		$product_id  = (int) $parts[1];
+		$rating_mode = $parts[2] ?? 'legacy';
 		$term = get_term( $term_id, ASHBTE_Data::TAXONOMY );
 		if ( ! $term instanceof WP_Term ) {
 			$go( 'error' );
@@ -300,8 +309,17 @@ class ASHBTE_Form {
 		foreach ( array( 'author', 'email', 'role', 'company', 'location', 'headline', 'content', 'rating' ) as $key ) {
 			$fields[ $key ] = isset( $_POST[ $key ] ) ? wp_unslash( $_POST[ $key ] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitised by ASHBTE_Data::sanitize().
 		}
-		if ( '1' !== sanitize_text_field( wp_unslash( $_POST['consent'] ?? '' ) ) || ! preg_match( '/^[0-5]?$/', $fields['rating'] ) || '' === trim( (string) $fields['author'] ) || ! is_email( (string) $fields['email'] ) || '' === trim( (string) $fields['content'] ) ) {
+		// Legacy cached forms keep their original rule: an optional rating from 1 to 5.
+		$legacy_rating_ok = 'legacy' !== $rating_mode || preg_match( '/^[0-5]?$/', $fields['rating'] );
+		if ( '1' !== sanitize_text_field( wp_unslash( $_POST['consent'] ?? '' ) ) || ! $legacy_rating_ok || '' === trim( (string) $fields['author'] ) || ! is_email( (string) $fields['email'] ) || '' === trim( (string) $fields['content'] ) ) {
 			$go( 'invalid' );
+		}
+		if ( '1' === $rating_mode && ! preg_match( '/^[1-5]$/', $fields['rating'] ) ) {
+			$go( 'rating', 'rating' );
+		}
+		if ( '0' === $rating_mode ) {
+			// The form showed no stars, so never store a rating posted outside it.
+			$fields['rating'] = '';
 		}
 
 		$custom = ASHBTE_Fields::submission( $term_id, isset( $_POST['ashbte_custom'] ) ? wp_unslash( $_POST['ashbte_custom'] ) : array() ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validated against server field definitions.

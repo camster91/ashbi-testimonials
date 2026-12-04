@@ -81,7 +81,7 @@ $woo = ashbte_reload_woocommerce();
 ob_start();
 $woo->tab_content();
 $html = ob_get_clean();
-ashbte_assert( false !== strpos( $html, 'name="ashbte_target" value="' . $col['id'] . ':' . $product_id . '"' ), 'form saves to the chosen collection and product' );
+ashbte_assert( false !== strpos( $html, 'name="ashbte_target" value="' . $col['id'] . ':' . $product_id . ':1"' ), 'form saves to the chosen collection and product' );
 
 /* A product with no reviews still gets a tab when the form is enabled. */
 $empty = new WC_Product_Simple();
