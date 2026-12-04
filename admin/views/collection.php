@@ -42,6 +42,7 @@ $ashbte_sources = array( 'Google', 'Trustpilot', 'G2', 'Capterra', 'Facebook', '
 			<?php if ( ! $ashbte_is_all ) : ?>
 				<button type="button" class="button" data-ashbte-edit-collection='<?php echo esc_attr( wp_json_encode( $collection ) ); ?>'><span class="dashicons dashicons-admin-generic" aria-hidden="true"></span><?php esc_html_e( 'Collection settings', 'ashbi-testimonials' ); ?></button>
 			<?php endif; ?>
+			<?php if ( ASHBTE_Admin::can_transfer_data() ) : ?>
 			<details class="ashbte-menu">
 				<summary class="button"><?php esc_html_e( 'Import / export', 'ashbi-testimonials' ); ?></summary>
 				<div class="ashbte-menu__list">
@@ -49,6 +50,7 @@ $ashbte_sources = array( 'Google', 'Trustpilot', 'G2', 'Capterra', 'Facebook', '
 					<a download href="<?php echo esc_url( $ashbte_export ); ?>"><span class="dashicons dashicons-download" aria-hidden="true"></span><?php esc_html_e( 'Export CSV', 'ashbi-testimonials' ); ?></a>
 				</div>
 			</details>
+			<?php endif; ?>
 			<button type="button" class="button" data-ashbte-open="ashbte-placement-dialog"><span class="dashicons dashicons-admin-page" aria-hidden="true"></span> <?php esc_html_e( 'Place on site', 'ashbi-testimonials' ); ?></button>
 			<button type="button" class="button button-primary" data-ashbte-add>
 				<span class="dashicons dashicons-plus-alt2" aria-hidden="true"></span>

@@ -305,6 +305,15 @@ class ASHBTE_Admin {
 	}
 
 	/**
+	 * Bulk import and export move reviewer emails and private answers in and out of the
+	 * site, so they need site administration (manage_options) as well as testimonial
+	 * management. On multisite this is the administrator of the current site.
+	 */
+	public static function can_transfer_data() {
+		return current_user_can( ashbte_capability() ) && current_user_can( 'manage_options' );
+	}
+
+	/**
 	 * Read a POST field. Values are sanitised by the caller or ASHBTE_Data::sanitize().
 	 *
 	 * @param string $key     Field.
@@ -469,6 +478,9 @@ class ASHBTE_Admin {
 	/** Import one chunk of CSV rows (the browser splits big files). */
 	public function ajax_import() {
 		$this->guard();
+		if ( ! self::can_transfer_data() ) {
+			wp_send_json_error( array( 'message' => __( 'Only site administrators can import testimonials.', 'ashbi-testimonials' ) ), 403 );
+		}
 		$rows   = $this->json_field( 'rows' );
 		$file   = $this->post( 'file', '' );
 		$offset = $this->post( 'offset', '' );
@@ -613,9 +625,41 @@ class ASHBTE_Admin {
 	   Export and settings
 	   ================================================================== */
 
+	/** Stream every review (including reviewer emails) as CSV. Administrators only. */
 	public function export() {
-		if ( ! current_user_can( ashbte_capability() ) ) {
-			wp_die( esc_html__( 'You do not have permission to export testimonials.', 'ashbi-testimonials' ) );
+		$request    = $this->export_request();
+		$collection = $request['collection'];
+
+		nocache_headers();
+		header( 'Content-Type: text/csv; charset=utf-8' );
+		header( 'Content-Disposition: attachment; filename=testimonials-' . sanitize_file_name( $request['name'] ) . '-' . gmdate( 'Y-m-d' ) . '.csv' );
+
+		$out = fopen( 'php://output', 'w' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- Streaming download.
+		fwrite( $out, "\xEF\xBB\xBF" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- UTF-8 BOM so spreadsheets read accents.
+		fputcsv( $out, self::CSV_COLUMNS, ',', '"', '' );
+
+		$page = 1;
+		do {
+			$result = ASHBTE_Data::instance()->query( array( 'collection' => $collection, 'status' => 'any', 'per_page' => 200, 'page' => $page ) );
+			foreach ( $result['items'] as $item ) {
+				fputcsv( $out, $this->export_row( $item ), ',', '"', '' );
+			}
+			++$page;
+		} while ( $page <= $result['pages'] );
+
+		fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+		exit;
+	}
+
+	/**
+	 * Authorise and validate an export request before any output. Stops with wp_die()
+	 * for users who may not transfer data, bad nonces and unknown collections.
+	 *
+	 * @return array{collection: int, name: string}
+	 */
+	public function export_request() {
+		if ( ! self::can_transfer_data() ) {
+			wp_die( esc_html__( 'You do not have permission to export testimonials. Only site administrators can export reviewer details.', 'ashbi-testimonials' ), '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( 'ashbte_export' );
 		$collection = 0;
@@ -636,26 +680,7 @@ class ASHBTE_Admin {
 				$name = $term->slug;
 			}
 		}
-
-		nocache_headers();
-		header( 'Content-Type: text/csv; charset=utf-8' );
-		header( 'Content-Disposition: attachment; filename=testimonials-' . sanitize_file_name( $name ) . '-' . gmdate( 'Y-m-d' ) . '.csv' );
-
-		$out = fopen( 'php://output', 'w' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- Streaming download.
-		fwrite( $out, "\xEF\xBB\xBF" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- UTF-8 BOM so spreadsheets read accents.
-		fputcsv( $out, self::CSV_COLUMNS, ',', '"', '' );
-
-		$page = 1;
-		do {
-			$result = ASHBTE_Data::instance()->query( array( 'collection' => $collection, 'status' => 'any', 'per_page' => 200, 'page' => $page ) );
-			foreach ( $result['items'] as $item ) {
-				fputcsv( $out, $this->export_row( $item ), ',', '"', '' );
-			}
-			++$page;
-		} while ( $page <= $result['pages'] );
-
-		fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
-		exit;
+		return array( 'collection' => (int) $collection, 'name' => $name );
 	}
 
 	/** Minimal administrator-only diagnostics; never include site URLs, paths or review/order data. */

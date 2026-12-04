@@ -64,7 +64,7 @@ Paths below describe likely change locations; new modules/fixtures are proposals
 - Dependencies: T02 and an accepted retention decision. Scope: M; likely files: settings/bootstrap, admin settings view, `uninstall.php`, uninstall tests.
 
 ### T06 — Enforce review-management permissions
-- [ ] Acceptance: an approved role/object capability matrix is enforced for read/write/import/export and collection actions; privileged metadata never appears in anonymous output.
+- [x] Acceptance: an approved role/object capability matrix is enforced for read/write/import/export and collection actions; privileged metadata never appears in anonymous output. Matrix: `docs/permissions.md`; enforced by `tests/wordpress-permissions.php` in the WordPress 6.6/latest, WooCommerce (shop manager) and multisite CI jobs.
 - Verify: integration requests as anonymous, subscriber, author, editor, administrator and multisite actors; nonce, object-ID and capability-filter adversarial cases.
 - Dependencies: T02. Scope: M; likely files: admin class, data class, public handlers, authorization test fixture.
 
