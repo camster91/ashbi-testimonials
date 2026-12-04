@@ -4,7 +4,7 @@ Tags: testimonials, reviews, product reviews, star rating, shortcode
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 1.2.0
+Stable tag: 1.3.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -65,6 +65,14 @@ Use WordPress Tools > Export Personal Data or Erase Personal Data with the email
 
 == Changelog ==
 
+= 1.3.0 =
+* When the review form shows stars, a 1 to 5 star rating is now required, and no star is preselected. Forms without stars never store a rating.
+* Only administrators can import or export reviews, because exports include reviewer email addresses. Editors and shop managers can still read, edit and moderate reviews. The Import / export menu is hidden from users who cannot use it.
+* Review forms on cached pages keep working after the site's security keys change.
+* Deleting the plugin removes its data, when that option is chosen, even when the uninstall runs without a logged-in user (for example from WP-CLI).
+* Structured data: WooCommerce product pages are left to WooCommerce's own review markup, a filtered set of reviews is never published as a product's overall rating, and store, service and general collections no longer output review markup.
+* Deleting a collection with an invalid ID now reports an error instead of success.
+
 = 1.2.0 =
 * All plugin names now use the unique ashbte prefix. Shortcodes are now [ashbte_testimonials], [ashbte_rating] and [ashbte_form]; blocks use the ashbte/ namespace; theme helpers are ashbte_get_testimonials() and ashbte_render_testimonials().
 * Existing sites are migrated automatically on update: reviews, collections, settings, presets, reminders and saved shortcodes/blocks in posts, widgets and Elementor are renamed in place. Back up before updating; rolling back to 1.1.x after this update requires restoring that backup. Update any shortcodes typed into theme templates or other page builders by hand. Reminder stop links emailed before this update no longer work; customers can stop reminders from their order page.
@@ -100,6 +108,9 @@ Use WordPress Tools > Export Personal Data or Erase Personal Data with the email
 * First release.
 
 == Upgrade Notice ==
+
+= 1.3.0 =
+Star ratings are now required on review forms that show stars, and only administrators can import or export reviews.
 
 = 1.2.0 =
 Renames stored data and shortcodes to the ashbte prefix automatically. Back up your database before updating.

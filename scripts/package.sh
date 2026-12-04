@@ -10,6 +10,10 @@ constant_version=$(sed -n "s/^define( 'ASHBTE_VERSION', '\([^']*\)' );/\1/p" ash
 stable_version=$(sed -n 's/^Stable tag: *//p' readme.txt | tr -d '\r')
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][a-zA-Z0-9.-]+)?$ ]] || { echo 'Invalid plugin version' >&2; exit 1; }
 [[ "$version" == "$constant_version" && "$version" == "$stable_version" ]] || { echo 'Plugin header, constant and stable tag must agree' >&2; exit 1; }
+changelog=$(sed -n '/^== Changelog ==/,/^== /p' readme.txt)
+notices=$(sed -n '/^== Upgrade Notice ==/,/^== [^U]/p' readme.txt)
+grep -qxF "= $version =" <<<"$changelog" || { echo "readme.txt Changelog has no entry for $version" >&2; exit 1; }
+grep -qxF "= $version =" <<<"$notices" || { echo "readme.txt Upgrade Notice has no entry for $version" >&2; exit 1; }
 for metadata in blocks/*/block.json; do
   grep -q '"version": "'"$version"'"' "$metadata" || { echo "Block version mismatch: $metadata" >&2; exit 1; }
 done

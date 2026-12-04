@@ -24,6 +24,10 @@ Default off. An administrator must enable reminders, the WooCommerce product tab
 
 Replayed jobs use an atomic, permanent mail-attempt claim that checks the current order consent and account suppression generation. New explicit consent applies only to that order; it cannot revive an older stopped queue. Cancellation/erasure committed before the claim prevents sending; a mail attempt already claimed may finish and cannot be recalled. Post-send updates never recreate erased request records. A mail transport acceptance is not proof of inbox delivery. Failed/ambiguous attempts and worker crashes after a claim are not automatically resent; verify transport logs before considering any manual claim reset. Cancelling a request removes its scheduled event; refunds, disabled settings, changed identity, deleted products/orders and existing reviews suppress delivery. A reminder's unsubscribe GET only shows confirmation; POST records suppression. Mail scanners do not change preferences by following links. Never copy signed preference URLs into public issues.
 
+## Updating from 1.2.0 to 1.3.0
+
+Version 1.3.0 does not change stored data. Review forms that show stars now require a rating, and only administrators can import or export reviews. Rolling back to 1.2.0 is safe; clear any page cache afterwards, because review forms cached under 1.3.0 are rejected by 1.2.0 until the page is rendered again.
+
 ## Updating from 1.1.x to 1.2.0
 
 Version 1.2.0 renames everything the plugin stores from the old `abt` prefix to `ashbte`, in place and once per site: reviews, collections, meta, settings, design presets, reminder records and scheduled reminders. It also rewrites the plugin's shortcodes (`[ashbte_testimonials]`, `[ashbte_rating]`, `[ashbte_form]`) and blocks (`ashbte/…`) in posts, revisions, text/block/HTML widgets and Elementor data. Shortcodes typed into theme templates or other builders, and calls to the old `abt_get_testimonials()` / `abt_render_testimonials()` helpers, must be updated by hand. Reminder stop links emailed before the update no longer work; customers can stop reminders from their order page.
