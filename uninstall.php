@@ -9,9 +9,9 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 	exit;
 }
 
-if ( ! current_user_can( 'activate_plugins' ) ) {
-	return;
-}
+// No capability check: core only runs this file from delete_plugins(), which has already
+// checked permission, and `wp plugin uninstall` runs it without a logged-in user. A check
+// here silently skipped the opted-in cleanup and left reminder events scheduled.
 
 $ashbte_cleanup_site = static function () {
 	global $wpdb;

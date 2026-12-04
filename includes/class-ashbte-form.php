@@ -47,6 +47,26 @@ class ASHBTE_Form {
 	}
 
 	/**
+	 * A current token for a cached form's target, or '' when the target is malformed,
+	 * its collection does not exist or its product is not a public post. A form can
+	 * only ever be rendered for such targets, so signing them reveals nothing new.
+	 *
+	 * @param string $target "collection:product" as rendered in the form.
+	 * @return string
+	 */
+	public function sign_target( $target ) {
+		if ( ! is_string( $target ) || strlen( $target ) > self::FIELD_LIMITS['ashbte_target'] || ! preg_match( '/^(\d+):(\d+)$/D', $target, $parts ) ) {
+			return '';
+		}
+		$term    = get_term( (int) $parts[1], ASHBTE_Data::TAXONOMY );
+		$product = (int) $parts[2];
+		if ( ! $term instanceof WP_Term || ( $product && ! is_post_publicly_viewable( $product ) ) ) {
+			return '';
+		}
+		return $this->token( time(), $target );
+	}
+
+	/**
 	 * @param array $atts collection, product, rating, title, button.
 	 * @return string
 	 */

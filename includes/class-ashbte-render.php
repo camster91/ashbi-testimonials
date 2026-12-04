@@ -47,11 +47,28 @@ class ASHBTE_Render {
 	/**
 	 * Issue a fresh nonce for public front-end requests. Pages with testimonials are
 	 * often cached for longer than a nonce lives, so the script asks for a current one
-	 * before it submits. This endpoint reads no input and changes nothing.
+	 * before it submits. It also re-signs the review-form targets on the page: a cached
+	 * form's signed target stops verifying when the site's salts change, and would
+	 * otherwise fail as "expired" until the page cache is purged. Only well-formed
+	 * targets of existing collections are signed, which grants nothing a rendered form
+	 * does not already show. This endpoint changes nothing.
 	 */
 	public function ajax_public_nonce() {
 		nocache_headers();
-		wp_send_json_success( array( 'nonce' => wp_create_nonce( self::NONCE ) ) );
+		$tokens  = array();
+		$targets = isset( $_POST['targets'] ) && is_array( $_POST['targets'] ) ? wp_unslash( $_POST['targets'] ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Public, read-only refresh that a cached page calls because its nonce may have expired; each value is checked against a strict pattern below.
+		foreach ( array_slice( $targets, 0, 20 ) as $target ) {
+			$token = is_string( $target ) ? ASHBTE_Form::instance()->sign_target( $target ) : '';
+			if ( '' !== $token ) {
+				$tokens[ $target ] = $token;
+			}
+		}
+		wp_send_json_success(
+			array(
+				'nonce'  => wp_create_nonce( self::NONCE ),
+				'tokens' => $tokens ? $tokens : new stdClass(),
+			)
+		);
 	}
 
 	public function register_assets() {

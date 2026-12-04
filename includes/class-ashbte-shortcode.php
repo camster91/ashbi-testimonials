@@ -251,15 +251,38 @@ class ASHBTE_Shortcode {
 		if ( ( $stats['ineligible'] ?? $stats['rated'] ) || $parsed['query']['ids'] || $parsed['query']['subject'] || $parsed['query']['min_rating'] || $parsed['query']['featured'] || $parsed['query']['verified'] || 'random' === $parsed['query']['orderby'] ) {
 			return;
 		}
-		$first = $parsed['collections'] ? ASHBTE_Data::instance()->collection_to_array( $parsed['collections'][0] ) : null;
+		$data  = ASHBTE_Data::instance();
+		$first = $parsed['collections'] ? $data->collection_to_array( $parsed['collections'][0] ) : null;
 		$type  = ASHBTE_Data::types()[ $first['type'] ?? 'general' ]['schema'];
 		$name  = $parsed['atts']['schema_name'];
 		$url   = '';
 
-		if ( $parsed['query']['product_id'] ) {
-			// Structured data is public even when an editor is previewing a page.
-			if ( ! is_post_publicly_viewable( $parsed['query']['product_id'] ) || post_password_required( $parsed['query']['product_id'] ) ) {
+		// Store, service and general collections describe the site's own business or
+		// general testimonials; review markup for them would be self-serving.
+		foreach ( $parsed['collections'] as $term ) {
+			if ( '' === ( ASHBTE_Data::types()[ $data->collection_to_array( $term )['type'] ]['schema'] ?? '' ) ) {
 				return;
+			}
+		}
+
+		if ( $parsed['query']['product_id'] ) {
+			$product_id = $parsed['query']['product_id'];
+			// Structured data is public even when an editor is previewing a page.
+			if ( ! is_post_publicly_viewable( $product_id ) || post_password_required( $product_id ) ) {
+				return;
+			}
+			// WooCommerce owns its products' Product entity and merges eligible Ashbi
+			// ratings into it; a second node with Ashbi-only numbers would conflict.
+			if ( 'product' === get_post_type( $product_id ) && function_exists( 'wc_get_product' ) && wc_get_product( $product_id ) ) {
+				return;
+			}
+			// A filtered view may only describe the product when it covers every one of
+			// the product's published reviews, and all of those are eligible.
+			if ( $parsed['query']['collection'] ) {
+				$whole = $data->stats( array( 'product_id' => $product_id ) );
+				if ( ( $whole['ineligible'] ?? $whole['rated'] ) || $whole['count'] !== $stats['count'] || $whole['rated'] !== $stats['rated'] ) {
+					return;
+				}
 			}
 			$type = $type ?: 'Product';
 			$name = $name ?: get_the_title( $parsed['query']['product_id'] );
