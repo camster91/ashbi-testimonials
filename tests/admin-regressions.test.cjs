@@ -91,5 +91,10 @@ test('collection form tucks layout, custom fields and slug under Advanced', () =
     const at = view.indexOf(marker);
     assert.ok(at > 0 && at < open, `${marker} stays visible above Advanced`);
   }
-  assert.match(source, /\.ashbte-advanced[\s\S]{0,200}\.open = /, 'editing a collection with custom fields opens Advanced');
+  // Collection fields arrive keyed by field ID (an object), not as an array.
+  const fill = source.slice(source.indexOf("const advanced = $( '.ashbte-advanced', form );"), source.indexOf('title.textContent = editing'));
+  const advanced = { open: false };
+  const run = new Function('$', 'form', 'c', fill + '; return advanced.open;');
+  assert.equal(run(() => advanced, {}, { fields: { q1: { label: 'Extra' } } }), true, 'a collection with keyed custom fields opens Advanced');
+  assert.equal(run(() => advanced, {}, { fields: {} }), false, 'a collection without fields keeps Advanced closed');
 });

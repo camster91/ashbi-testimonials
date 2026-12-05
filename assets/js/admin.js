@@ -241,7 +241,7 @@
 			const advanced = $( '.ashbte-advanced', form );
 			if ( advanced ) {
 				// Collections with their own questions keep those questions in view.
-				advanced.open = !! ( c.fields && c.fields.length );
+				advanced.open = Object.keys( c.fields || {} ).length > 0;
 			}
 			title.textContent = editing ? title.dataset.edit : title.dataset.new;
 			$$( '[data-ashbte-edit-only]', form ).forEach( ( el ) => ( el.hidden = ! editing ) );
