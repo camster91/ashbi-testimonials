@@ -61,3 +61,13 @@ test('multiple collections keep at most ten stored answers and preserve historic
   assert.equal(vm.runInContext('Object.keys(customSnapshots).length',ctx),10);
   assert.equal(vm.runInContext('customSnapshots.old.value',ctx),'Keep this');
 });
+
+test('no Classic look option remains in any look picker', () => {
+  const root = require('node:path').join(__dirname, '..');
+  for (const file of ['assets/js/blocks.js', 'admin/views/presets.php', 'admin/views/collection.php', 'includes/class-ashbte-elementor-widget.php']) {
+    const text = fs.readFileSync(require('node:path').join(root, file), 'utf8');
+    assert.doesNotMatch(text, /__\(\s*'Classic'/, `${file} still offers Classic`);
+  }
+  const readme = fs.readFileSync(require('node:path').join(root, 'readme.txt'), 'utf8');
+  assert.doesNotMatch(readme, /Five looks/, 'readme still lists five looks');
+});
