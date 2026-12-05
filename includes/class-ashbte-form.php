@@ -13,8 +13,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 class ASHBTE_Form {
 
 	const MAX_PER_HOUR = 5;
-	/** Collection term meta: star modes its forms rendered with ('1' stars shown, '0' hidden). */
-	const MODES_META = 'ashbte_form_modes';
+	/** Option: collection ID => star modes its forms rendered with ('1' stars shown, '0' hidden). */
+	const MODES_OPTION = 'ashbte_form_modes';
 	const FIELD_LIMITS = array( 'author' => 120, 'email' => 190, 'role' => 120, 'company' => 120, 'location' => 120, 'headline' => 160, 'content' => 5000, 'rating' => 1, 'consent' => 1, 'ashbte_form' => 100, 'ashbte_target' => 40, 'ashbte_token' => 128, 'ashbte_website' => 200, 'ashbte_nonce' => 64 );
 
 	/**
@@ -80,9 +80,13 @@ class ASHBTE_Form {
 	/** Remember that a collection's form rendered with ('1') or without ('0') stars. */
 	private function remember_mode( $term_id, $stars ) {
 		$mode  = $stars ? '1' : '0';
-		$known = (string) get_term_meta( $term_id, self::MODES_META, true );
+		$all   = get_option( self::MODES_OPTION, array() );
+		$all   = is_array( $all ) ? $all : array();
+		$known = (string) ( $all[ $term_id ] ?? '' );
 		if ( ! str_contains( $known, $mode ) ) {
-			update_term_meta( $term_id, self::MODES_META, $known . $mode );
+			// Written once per collection and mode. A lost concurrent write is simply recorded on a later render.
+			$all[ $term_id ] = $known . $mode;
+			update_option( self::MODES_OPTION, $all, false );
 		}
 	}
 
@@ -94,7 +98,8 @@ class ASHBTE_Form {
 	 * @return string[] '1' for a form with stars, '0' for a form without.
 	 */
 	private function known_modes( $term_id ) {
-		$modes = array_filter( str_split( (string) get_term_meta( $term_id, self::MODES_META, true ) ), static fn( $mode ) => in_array( $mode, array( '0', '1' ), true ) );
+		$all   = get_option( self::MODES_OPTION, array() );
+		$modes = array_filter( str_split( is_array( $all ) ? (string) ( $all[ $term_id ] ?? '' ) : '' ), static fn( $mode ) => in_array( $mode, array( '0', '1' ), true ) );
 		if ( ! in_array( '0', $modes, true ) ) {
 			$pages = get_posts(
 				array(
