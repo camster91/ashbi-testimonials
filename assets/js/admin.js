@@ -1042,7 +1042,7 @@
 			atts.theme = els.theme.value;
 		}
 		const look = ( $( 'input[name="look"]:checked', builder ) || {} ).value || '';
-		if ( look ) {
+		if ( look && 'minimal' !== look ) {
 			atts.look = look;
 		}
 		if ( parseInt( els.words.value, 10 ) > 0 ) {

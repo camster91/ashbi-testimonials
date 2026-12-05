@@ -38,7 +38,7 @@ class ASHBTE_Shortcode {
 	}
 
 	/**
-	 * Shared Ashbi looks. An empty look keeps the original card style.
+	 * Shared Ashbi looks. An empty or unknown look renders as Minimal.
 	 *
 	 * @return string[]
 	 */
@@ -145,7 +145,7 @@ class ASHBTE_Shortcode {
 			'layout'  => $layout,
 			'columns' => max( 1, min( 4, (int) $atts['columns'] ) ),
 			'theme'   => in_array( $atts['theme'], array( 'light', 'dark', 'auto' ), true ) ? $atts['theme'] : 'light',
-			'look'    => in_array( $atts['look'], self::looks(), true ) ? $atts['look'] : '',
+			'look'    => in_array( $atts['look'], self::looks(), true ) ? $atts['look'] : 'minimal',
 			'accent'  => $accent,
 			'class'   => implode( ' ', array_map( 'sanitize_html_class', array_filter( explode( ' ', $atts['class'] ) ) ) ),
 			'label'   => '' !== $atts['label'] ? sanitize_text_field( $atts['label'] ) : ( $first['name'] ?? __( 'Testimonials', 'ashbi-testimonials' ) ),
