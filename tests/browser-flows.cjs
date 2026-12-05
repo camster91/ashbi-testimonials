@@ -242,25 +242,17 @@ const fixture = JSON.parse(fs.readFileSync('browser-fixture.log','utf8').match(/
   await collection.getByRole('button',{name:'Cancel',exact:true}).click();
   await page.screenshot({path:'browser-results/admin-1440.png',fullPage:true});
   // Quick start: one field, then a shareable link, QR code and Publish both.
-  await page.goto(new URL('/wp-admin/admin.php?page=ashbte-quick-start',fixture.admin).href,{waitUntil:'networkidle'});
-  const frameProbe=async label=>console.log('Quick start frame probe',label,JSON.stringify(await page.evaluate(()=>Promise.race([new Promise(r=>requestAnimationFrame(()=>r({raf:true,visibility:document.visibilityState,ready:document.readyState}))),new Promise(r=>setTimeout(()=>r({raf:false,visibility:document.visibilityState,ready:document.readyState}),3000))]))),'pages:',context.pages().length);
-  await frameProbe('form page');
+  const quickStart=new URL('/wp-admin/admin.php?page=ashbte-quick-start',fixture.admin).href;
+  await page.goto(quickStart,{waitUntil:'networkidle'});
   await page.getByLabel('Business name').fill('Browser Co');
-  await page.getByRole('button',{name:'Create my pages'}).click();
-  await page.locator('#ashbte-qs-link').waitFor();
-  await frameProbe('after create');
-  console.log('Quick start page state',JSON.stringify(await page.evaluate(()=>({ready:document.readyState,visibility:document.visibilityState,sheets:[...document.styleSheets].length,pending:performance.getEntriesByType('resource').filter(e=>!e.responseEnd).map(e=>e.name),scripts:[...document.scripts].map(s=>s.src).filter(Boolean).slice(-6),qr:typeof window.qrcode}))));
-  await page.waitForFunction(()=>{const s=document.querySelector('svg.ashbte-qs__qr path');return s&&s.getAttribute('d').length>100;},null,{timeout:10000,polling:250});
+  await Promise.all([page.waitForURL(/page=ashbte-quick-start/),page.getByRole('button',{name:'Create my pages'}).click()]);
+  // CI's headed Chromium stops painting after this POST-redirect (seen with rAF probes, even with the QR removed);
+  // the done screen is rebuilt from saved state, so load it fresh before checking what people see.
+  await page.goto(quickStart,{waitUntil:'networkidle'});
+  await page.waitForFunction(()=>{const s=document.querySelector('svg.ashbte-qs__qr path');return s&&s.getAttribute('d').length>100;},null,{timeout:10000});
   assert.ok(await page.getByRole('button',{name:'Download QR code'}).isVisible(),'QR code is drawn and can be downloaded');
   const quickAxe=await new AxeBuilder({page}).include('.ashbte-qs').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
   assert.deepEqual(quickAxe.violations.map(v=>v.id),[],'quick start screen is accessible');
-  await page.evaluate(()=>document.querySelector('.ashbte-qs__qrbox').style.display='none');
-  await frameProbe('qr hidden');
-  await page.evaluate(()=>document.querySelector('.ashbte-qs__qrbox').remove());
-  await frameProbe('qr removed');
-  await frameProbe('before front');
-  await page.bringToFront();
-  await frameProbe('after front');
   await page.screenshot({path:'browser-results/quick-start-1440.png',fullPage:true});
   await page.getByRole('button',{name:'Publish both'}).click();
   await page.waitForURL(/ashbte_qs_published=1/);
