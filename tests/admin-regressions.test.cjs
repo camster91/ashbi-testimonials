@@ -71,3 +71,9 @@ test('no Classic look option remains in any look picker', () => {
   const readme = fs.readFileSync(require('node:path').join(root, 'readme.txt'), 'utf8');
   assert.doesNotMatch(readme, /Five looks/, 'readme still lists five looks');
 });
+
+test('the Testimonials block offers All collections and renders without a choice', () => {
+  const blocks = fs.readFileSync(require('node:path').join(__dirname, '../assets/js/blocks.js'), 'utf8');
+  assert.match(blocks, /__\('All collections', 'ashbi-testimonials'\)/);
+  assert.match(blocks, /const hasSource = kind === 'testimonials' \|\|/);
+});
