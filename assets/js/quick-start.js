@@ -26,21 +26,56 @@
 		return;
 	}
 
-	function draw(canvas, matrix) {
-		const quiet = 4;
-		const scale = Math.max(4, Math.floor(240 / (matrix.length + quiet * 2)));
-		const size = (matrix.length + quiet * 2) * scale;
-		canvas.width = size;
-		canvas.height = size;
-		const ctx = canvas.getContext('2d');
-		ctx.fillStyle = '#ffffff';
-		ctx.fillRect(0, 0, size, size);
-		ctx.fillStyle = '#000000';
+	const QUIET = 4;
+
+	/** One SVG path for every dark module, with a white quiet zone. */
+	function qrPath(matrix) {
+		let d = '';
 		matrix.forEach((row, r) => row.forEach((dark, c) => {
 			if (dark) {
-				ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
+				d += 'M' + (c + QUIET) + ' ' + (r + QUIET) + 'h1v1h-1z';
 			}
 		}));
+		return d;
+	}
+
+	function draw(svg, matrix) {
+		const size = matrix.length + QUIET * 2;
+		const ns = 'http://www.w3.org/2000/svg';
+		svg.setAttribute('viewBox', '0 0 ' + size + ' ' + size);
+		svg.setAttribute('shape-rendering', 'crispEdges');
+		const bg = document.createElementNS(ns, 'rect');
+		bg.setAttribute('width', size);
+		bg.setAttribute('height', size);
+		bg.setAttribute('fill', '#ffffff');
+		const path = document.createElementNS(ns, 'path');
+		path.setAttribute('d', qrPath(matrix));
+		path.setAttribute('fill', '#000000');
+		svg.replaceChildren(bg, path);
+		return size;
+	}
+
+	/** Draw the SVG into a temporary canvas and save it as a PNG. */
+	function downloadPng(svg, size) {
+		const scale = Math.max(8, Math.ceil(512 / size));
+		const canvas = document.createElement('canvas');
+		canvas.width = canvas.height = size * scale;
+		const ctx = canvas.getContext('2d');
+		ctx.fillStyle = '#ffffff';
+		ctx.fillRect(0, 0, canvas.width, canvas.height);
+		ctx.fillStyle = '#000000';
+		const path = new Path2D(svg.querySelector('path').getAttribute('d'));
+		ctx.scale(scale, scale);
+		ctx.fill(path);
+		canvas.toBlob(blob => {
+			const link = document.createElement('a');
+			link.href = URL.createObjectURL(blob);
+			link.download = 'leave-a-review-qr.png';
+			document.body.appendChild(link);
+			link.click();
+			link.remove();
+			setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+		}, 'image/png');
 	}
 
 	document.addEventListener('DOMContentLoaded', () => {
@@ -59,25 +94,15 @@
 				}
 			});
 		});
-		document.querySelectorAll('canvas[data-ashbte-qr-url]').forEach(canvas => {
-			if (!canvas.dataset.ashbteQrUrl || !root.qrcode) {
+		document.querySelectorAll('svg[data-ashbte-qr-url]').forEach(svg => {
+			if (!svg.dataset.ashbteQrUrl || !root.qrcode) {
 				return;
 			}
-			draw(canvas, qrMatrix(canvas.dataset.ashbteQrUrl));
-			const download = canvas.parentNode.querySelector('[data-ashbte-qr-download]');
+			const size = draw(svg, qrMatrix(svg.dataset.ashbteQrUrl));
+			const download = svg.parentNode.querySelector('[data-ashbte-qr-download]');
 			if (download) {
-				// Make the PNG only when asked: reading pixels back at load can stall slow GPUs.
-				download.addEventListener('click', () => {
-					canvas.toBlob(blob => {
-						const link = document.createElement('a');
-						link.href = URL.createObjectURL(blob);
-						link.download = 'leave-a-review-qr.png';
-						document.body.appendChild(link);
-						link.click();
-						link.remove();
-						setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-					}, 'image/png');
-				});
+				// The PNG is only made when asked.
+				download.addEventListener('click', () => downloadPng(svg, size));
 				download.hidden = false;
 			}
 		});

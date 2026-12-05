@@ -6,7 +6,8 @@ const root = path.join(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
 test('quick start script makes no network requests', () => {
-  const source = read('assets/js/quick-start.js');
+  // The SVG namespace is an identifier, not a request.
+  const source = read('assets/js/quick-start.js').replace("'http://www.w3.org/2000/svg'", "''");
   assert.doesNotMatch(source, /fetch\(|XMLHttpRequest|sendBeacon|https?:\/\//);
 });
 
@@ -33,8 +34,9 @@ test('quick start screen escapes output and checks nonces', () => {
   assert.doesNotMatch(view, /echo \$(?!ashbte_)/, 'no raw echo of unprefixed variables');
 });
 
-test('the QR PNG is only made when Download is clicked', () => {
+test('the QR code is an SVG; a PNG is only made when Download is clicked', () => {
   const source = read('assets/js/quick-start.js');
   assert.doesNotMatch(source, /toDataURL/);
-  assert.match(source, /addEventListener\('click', \(\) => \{\s*canvas\.toBlob/);
+  assert.match(read('admin/views/quick-start.php'), /<svg class="ashbte-qs__qr"/);
+  assert.match(source, /addEventListener\('click', \(\) => downloadPng\(svg, size\)\)/);
 });

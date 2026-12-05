@@ -246,7 +246,7 @@ const fixture = JSON.parse(fs.readFileSync('browser-fixture.log','utf8').match(/
   await page.getByLabel('Business name').fill('Browser Co');
   await page.getByRole('button',{name:'Create my pages'}).click();
   await page.locator('#ashbte-qs-link').waitFor();
-  await page.waitForFunction(()=>{const c=document.querySelector('canvas.ashbte-qs__qr');return c&&c.width>0&&c.height===c.width;},null,{timeout:10000});
+  await page.waitForFunction(()=>{const s=document.querySelector('svg.ashbte-qs__qr path');return s&&s.getAttribute('d').length>100;},null,{timeout:10000});
   assert.ok(await page.getByRole('button',{name:'Download QR code'}).isVisible(),'QR code is drawn and can be downloaded');
   const quickAxe=await new AxeBuilder({page}).include('.ashbte-qs').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
   assert.deepEqual(quickAxe.violations.map(v=>v.id),[],'quick start screen is accessible');

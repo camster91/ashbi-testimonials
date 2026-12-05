@@ -53,7 +53,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<p class="description"><?php esc_html_e( 'The pages are drafts, so this link works once you publish them.', 'ashbi-testimonials' ); ?></p>
 			<?php endif; ?>
 			<div class="ashbte-qs__qrbox">
-				<canvas class="ashbte-qs__qr" width="0" height="0" role="img" aria-label="<?php esc_attr_e( 'QR code for the review link', 'ashbi-testimonials' ); ?>" data-ashbte-qr-url="<?php echo esc_attr( $ashbte_link ); ?>"></canvas>
+				<svg class="ashbte-qs__qr" xmlns="http://www.w3.org/2000/svg" width="240" height="240" role="img" aria-label="<?php esc_attr_e( 'QR code for the review link', 'ashbi-testimonials' ); ?>" data-ashbte-qr-url="<?php echo esc_attr( $ashbte_link ); ?>"></svg>
 				<p><button type="button" class="button" data-ashbte-qr-download hidden><?php esc_html_e( 'Download QR code', 'ashbi-testimonials' ); ?></button></p>
 			</div>
 			<div class="ashbte-qs__actions">
