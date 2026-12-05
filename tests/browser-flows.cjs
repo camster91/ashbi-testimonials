@@ -250,6 +250,10 @@ const fixture = JSON.parse(fs.readFileSync('browser-fixture.log','utf8').match(/
   assert.ok(await page.getByRole('button',{name:'Download QR code'}).isVisible(),'QR code is drawn and can be downloaded');
   const quickAxe=await new AxeBuilder({page}).include('.ashbte-qs').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
   assert.deepEqual(quickAxe.violations.map(v=>v.id),[],'quick start screen is accessible');
+  const frameProbe=async label=>console.log('Quick start frame probe',label,JSON.stringify(await page.evaluate(()=>Promise.race([new Promise(r=>requestAnimationFrame(()=>r({raf:true,visibility:document.visibilityState,ready:document.readyState}))),new Promise(r=>setTimeout(()=>r({raf:false,visibility:document.visibilityState,ready:document.readyState}),3000))]))),'pages:',context.pages().length);
+  await frameProbe('before front');
+  await page.bringToFront();
+  await frameProbe('after front');
   await page.screenshot({path:'browser-results/quick-start-1440.png',fullPage:true});
   await page.getByRole('button',{name:'Publish both'}).click();
   await page.waitForURL(/ashbte_qs_published=1/);
