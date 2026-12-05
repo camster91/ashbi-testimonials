@@ -2,6 +2,8 @@
 
 A free WordPress plugin for collecting, organising and displaying testimonials and reviews in your own database. Companion to [Ashbi Mega Menu](https://github.com/camster91/ashbi-mega-menu), with the same admin look and conventions. Licensed under GPL-2.0-or-later.
 
+More free plugins from Ashbi: [docs/more-free-plugins.md](docs/more-free-plugins.md).
+
 ## Features
 
 - **Collections** for store, product, software, service or general testimonials. Each has its own shortcode, default layout and accent colour.
