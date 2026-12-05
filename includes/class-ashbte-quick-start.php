@@ -32,6 +32,64 @@ final class ASHBTE_Quick_Start {
 		add_action( 'admin_post_ashbte_quick_start', array( $this, 'handle_create' ) );
 		add_action( 'admin_post_ashbte_quick_start_publish', array( $this, 'handle_publish' ) );
 		add_action( 'admin_post_ashbte_qs_dismiss', array( $this, 'handle_dismiss' ) );
+		add_action( 'admin_menu', array( $this, 'register_menu' ), 20 );
+		add_action( 'admin_notices', array( $this, 'notice' ) );
+		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue' ) );
+	}
+
+	/** @var string Hook suffix of the quick start screen. */
+	private $hook = '';
+
+	public function register_menu() {
+		$this->hook = (string) add_submenu_page(
+			ASHBTE_Admin::SLUG,
+			__( 'Start collecting reviews', 'ashbi-testimonials' ),
+			__( 'Quick start', 'ashbi-testimonials' ),
+			'manage_options',
+			self::PAGE,
+			array( $this, 'render_page' )
+		);
+	}
+
+	public function enqueue( $hook ) {
+		if ( '' === $this->hook || $hook !== $this->hook ) {
+			return;
+		}
+		wp_enqueue_style( 'ashbte-admin', ASHBTE_PLUGIN_URL . 'assets/css/admin.css', array(), ASHBTE_VERSION );
+		wp_enqueue_script( 'ashbte-qrcode', ASHBTE_PLUGIN_URL . 'assets/js/vendor/qrcode.js', array(), '1.4.4', true );
+		wp_enqueue_script( 'ashbte-quick-start', ASHBTE_PLUGIN_URL . 'assets/js/quick-start.js', array( 'ashbte-qrcode' ), ASHBTE_VERSION, true );
+		wp_localize_script( 'ashbte-quick-start', 'ashbteQuickStart', array( 'copied' => __( 'Copied', 'ashbi-testimonials' ) ) );
+	}
+
+	public function render_page() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission to set up reviews.', 'ashbi-testimonials' ) );
+		}
+		$ashbte_state = self::state();
+		$ashbte_form  = self::live_page( $ashbte_state['form_page'] );
+		$ashbte_wall  = self::live_page( $ashbte_state['wall_page'] );
+		include ASHBTE_PLUGIN_DIR . 'admin/views/quick-start.php';
+	}
+
+	/** One dismissible notice, only for site owners on a site with no collections. */
+	public function notice() {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ( $screen && $screen->id === $this->hook ) || ! self::should_show_notice( get_current_user_id() ) ) {
+			return;
+		}
+		?>
+		<div class="notice notice-info ashbte-qs-notice">
+			<p><strong><?php esc_html_e( 'Start collecting reviews', 'ashbi-testimonials' ); ?></strong> &mdash; <?php esc_html_e( 'one step creates your review page, reviews page and a shareable link.', 'ashbi-testimonials' ); ?></p>
+			<div style="display:flex;gap:12px;align-items:center;margin:0 0 10px">
+				<a class="button button-primary" href="<?php echo esc_url( add_query_arg( 'page', self::PAGE, admin_url( 'admin.php' ) ) ); ?>"><?php esc_html_e( 'Start collecting reviews', 'ashbi-testimonials' ); ?></a>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin:0">
+					<input type="hidden" name="action" value="ashbte_qs_dismiss" />
+					<?php wp_nonce_field( 'ashbte_qs_dismiss' ); ?>
+					<button type="submit" class="button-link"><?php esc_html_e( 'Not now', 'ashbi-testimonials' ); ?></button>
+				</form>
+			</div>
+		</div>
+		<?php
 	}
 
 	/** User meta key for this site's dismissal. */
