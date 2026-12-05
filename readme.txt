@@ -42,9 +42,10 @@ Theme developers can call `ashbte_render_testimonials( array( 'collection' => 's
 == Installation ==
 
 1. Upload the plugin ZIP through Plugins, Add New, Upload Plugin and activate it.
-2. Open Testimonials and create a collection for the reviews you want to group.
-3. Add testimonials, import a CSV, or place the Review Form block on a page to collect new submissions. Approve pending reviews before they appear publicly.
-4. Use the Testimonials or Rating Summary block, or the Ashbi Reviews widget in Elementor. Open the collection's placement guide for shortcodes and a live layout preview.
+2. Click "Start collecting reviews" in the notice (or Testimonials, Quick start), enter your business name and click "Create my pages". This makes a "Leave a review" page and a "Reviews" page as drafts.
+3. Click "Publish both", then share the link or QR code. New reviews wait in Pending until you approve them.
+
+Prefer to set things up yourself? Open Testimonials, create a collection, then place the Review Form and Testimonials blocks (or the Ashbi Reviews widget in Elementor) where you want them. The collection's placement guide has shortcodes and a live preview.
 
 == Frequently Asked Questions ==
 
@@ -126,6 +127,10 @@ Star ratings are now required on review forms that show stars, and only administ
 
 = 1.2.0 =
 Renames stored data and shortcodes to the ashbte prefix automatically. Back up your database before updating.
+
+== Third-party code ==
+
+The QR code on the Quick start screen is drawn in your browser by qrcode-generator 1.4.4 by Kazuhiko Arase (MIT licence), included unmodified in assets/js/vendor/qrcode.js. It makes no network requests.
 
 == Support and privacy ==
 

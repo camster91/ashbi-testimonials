@@ -18,9 +18,11 @@ More free plugins from Ashbi: [docs/more-free-plugins.md](docs/more-free-plugins
 
 ## Quick start
 
-1. In **Testimonials**, create a collection for the reviews you want to group.
-2. Add a review, import a CSV, or add a **Review Form** block to collect submissions. Approve submissions from the Pending queue before displaying them.
-3. Add a **Testimonials** or **Rating Summary** block and choose a collection in the editor. For Elementor or shortcode placement, open the collection's placement guide and choose the method your page uses.
+1. Click **Start collecting reviews** in the admin notice (or **Testimonials → Quick start**) and enter your business name.
+2. **Create my pages** makes a draft "Leave a review" page and a draft "Reviews" page, then shows the link, a QR code drawn in your browser, and **Publish both**.
+3. Share the link. New reviews wait in Pending until you approve them.
+
+Setting up by hand still works: create a collection, then add the **Review Form**, **Testimonials** or **Rating Summary** block. A Testimonials block with no collection chosen shows every approved review. For Elementor or shortcode placement, open the collection's placement guide.
 
 Schema is conservative: existing/manual/CSV reviews remain visible but need confirmed direct provenance before they can contribute to Ashbi aggregate markup. Public forms record direct collection; CSV files cannot grant that status automatically. Managers can confirm provenance in the review editor. External source links and sources other than Website/Email/Survey remain ineligible. A mixed-provenance view emits no Ashbi aggregate; WooCommerce retains its native aggregate. Shortcode markup requires a visible summary and an uncurated, item-specific view. IDs, minimum-rating, featured/verified filters, subject subsets and random showcases do not emit aggregates. Search engines decide eligibility and display.
 
