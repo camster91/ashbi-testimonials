@@ -21,11 +21,11 @@
    edit({ attributes: a, setAttributes }) {
     const kind = block.name.split('/')[1];
     const isForm = kind === 'review-form';
-    const hasSource = a.collection || (!isForm && a.product);
+    const hasSource = kind === 'testimonials' || a.collection || (!isForm && a.product);
     const set = key => value => setAttributes({ [key]: String(value) });
     const collections = ashbteBlocks.collections;
     const selectedCollection = collections.find(option => option.value === a.collection || option.slug === a.collection);
-    const collectionOptions = [{ label: __('Choose a collection', 'ashbi-testimonials'), value: '' }, ...collections];
+    const collectionOptions = [{ label: kind === 'testimonials' ? __('All collections', 'ashbi-testimonials') : __('Choose a collection', 'ashbi-testimonials'), value: '' }, ...collections];
     if (a.collection && !selectedCollection) collectionOptions.push({ label: a.collection, value: a.collection });
     const collectionControl = collections.length
      ? el(SelectControl, { key: 'collection', label: __('Collection', 'ashbi-testimonials'), value: selectedCollection?.value || a.collection, options: collectionOptions, onChange: set('collection') })
