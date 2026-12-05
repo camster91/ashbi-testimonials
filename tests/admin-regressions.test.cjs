@@ -77,3 +77,19 @@ test('the Testimonials block offers All collections and renders without a choice
   assert.match(blocks, /__\('All collections', 'ashbi-testimonials'\)/);
   assert.match(blocks, /const hasSource = kind === 'testimonials' \|\|/);
 });
+
+test('collection form tucks layout, custom fields and slug under Advanced', () => {
+  const view = fs.readFileSync(require('node:path').join(__dirname, '../admin/views/collection-modal.php'), 'utf8');
+  const open = view.indexOf('<details class="ashbte-advanced"');
+  const close = view.indexOf('</details>', open);
+  assert.ok(open > 0 && close > open, 'an Advanced disclosure exists');
+  for (const marker of ['name="layout"', 'data-ashbte-field-definitions', 'name="slug"']) {
+    const at = view.indexOf(marker);
+    assert.ok(at > open && at < close, `${marker} sits inside Advanced`);
+  }
+  for (const marker of ['name="name"', 'name="type"', 'name="accent"']) {
+    const at = view.indexOf(marker);
+    assert.ok(at > 0 && at < open, `${marker} stays visible above Advanced`);
+  }
+  assert.match(source, /\.ashbte-advanced[\s\S]{0,200}\.open = /, 'editing a collection with custom fields opens Advanced');
+});
