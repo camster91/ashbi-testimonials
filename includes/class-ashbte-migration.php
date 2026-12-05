@@ -34,15 +34,38 @@ class ASHBTE_Migration {
 		'<!-- /wp:ashbi/review-form'     => '<!-- /wp:ashbte/review-form',
 	);
 
-	/** Whether this site still has data stored under the legacy names. */
+	/** Records that this site's own legacy data was migrated, so later requests never repeat it. */
+	const DONE = 'ashbte_legacy_migrated';
+
+	/** Legacy post type and taxonomy. Only this plugin ever registered them. */
+	const LEGACY_TYPE     = self::LEGACY . '_testimonial';
+	const LEGACY_TAXONOMY = self::LEGACY . '_collection';
+
+	/**
+	 * Whether this site holds data that this plugin stored under the legacy names.
+	 *
+	 * Generic option names such as abt_settings could belong to another plugin, so they are
+	 * never proof on their own. The migration needs abt_plugin_version plus either legacy
+	 * testimonials or collections (whose post type and taxonomy names only this plugin used),
+	 * or a completed earlier migration when our own 1.0 – 1.1 release was put back
+	 * (a rollback re-creates its default options under the legacy names).
+	 */
 	public static function needed() {
 		global $wpdb;
-		$names = array( self::LEGACY . '_plugin_version', self::LEGACY . '_settings' );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Cheap indexed lookup; runs only until the migration completes.
-		return (bool) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name IN (%s, %s)", $names[0], $names[1] ) );
+		$version = get_option( self::LEGACY . '_plugin_version' );
+		if ( false === $version ) {
+			return false;
+		}
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Indexed existence checks; they only run while abt_plugin_version exists.
+		if ( $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = %s LIMIT 1", self::LEGACY_TYPE ) )
+			|| $wpdb->get_var( $wpdb->prepare( "SELECT term_taxonomy_id FROM {$wpdb->term_taxonomy} WHERE taxonomy = %s LIMIT 1", self::LEGACY_TAXONOMY ) ) ) {
+			return true;
+		}
+		// phpcs:enable
+		return false !== get_option( self::DONE ) && is_string( $version ) && 1 === preg_match( '/^1\.[01]\.\d+$/D', $version );
 	}
 
-	/** Run once per site when legacy data is present. Safe to call on every load. */
+	/** Run once per site when this plugin's legacy data is present. Safe to call on every load. */
 	public static function maybe_run() {
 		if ( ! self::needed() ) {
 			return false;
@@ -70,25 +93,28 @@ class ASHBTE_Migration {
 		global $wpdb;
 		$old = self::LEGACY;
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- One-time rename of plugin-owned rows; caches are flushed below.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- One-time rename of plugin-owned rows; caches are flushed below.
 
-		// Testimonials and collections.
-		$wpdb->update( $wpdb->posts, array( 'post_type' => ASHBTE_Data::POST_TYPE ), array( 'post_type' => $old . '_testimonial' ) );
-		$wpdb->update( $wpdb->term_taxonomy, array( 'taxonomy' => ASHBTE_Data::TAXONOMY ), array( 'taxonomy' => $old . '_collection' ) );
+		// Testimonial post meta (_abt_*, including purchase evidence) on legacy testimonials only,
+		// renamed before the post type changes so other posts' meta is never touched.
+		$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->postmeta} pm INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id SET pm.meta_key = CONCAT(%s, SUBSTRING(pm.meta_key, %d)) WHERE p.post_type = %s AND pm.meta_key LIKE %s", '_ashbte_', strlen( '_' . $old . '_' ) + 1, self::LEGACY_TYPE, $wpdb->esc_like( '_' . $old . '_' ) . '%' ) );
+		// The review form page index is stored on pages under one exact key.
+		$wpdb->update( $wpdb->postmeta, array( 'meta_key' => '_ashbte_review_form_collections' ), array( 'meta_key' => '_' . $old . '_review_form_collections' ) );
 
-		// Testimonial post meta (_abt_*), including purchase evidence and review form page index.
-		$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->postmeta} SET meta_key = CONCAT(%s, SUBSTRING(meta_key, %d)) WHERE meta_key LIKE %s", '_ashbte_', strlen( '_' . $old . '_' ) + 1, $wpdb->esc_like( '_' . $old . '_' ) . '%' ) );
-
-		// Collection term meta.
+		// Collection term meta on legacy collections only, then the taxonomy itself.
 		foreach ( array( 'type', 'layout', 'accent', 'fields' ) as $key ) {
-			$wpdb->update( $wpdb->termmeta, array( 'meta_key' => 'ashbte_' . $key ), array( 'meta_key' => $old . '_' . $key ) ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- One-time rename.
+			$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->termmeta} tm INNER JOIN {$wpdb->term_taxonomy} tt ON tt.term_id = tm.term_id SET tm.meta_key = %s WHERE tt.taxonomy = %s AND tm.meta_key = %s", 'ashbte_' . $key, self::LEGACY_TAXONOMY, $old . '_' . $key ) );
 		}
 
-		// Review reminder opt-out preferences.
+		// Testimonials and collections.
+		$wpdb->update( $wpdb->posts, array( 'post_type' => ASHBTE_Data::POST_TYPE ), array( 'post_type' => self::LEGACY_TYPE ) );
+		$wpdb->update( $wpdb->term_taxonomy, array( 'taxonomy' => ASHBTE_Data::TAXONOMY ), array( 'taxonomy' => self::LEGACY_TAXONOMY ) );
+
+		// Review reminder opt-out preferences (_abt_request_optout_{blog_id}).
 		$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->usermeta} SET meta_key = CONCAT(%s, SUBSTRING(meta_key, %d)) WHERE meta_key LIKE %s", '_ashbte_request_optout_', strlen( '_' . $old . '_request_optout_' ) + 1, $wpdb->esc_like( '_' . $old . '_request_optout_' ) . '%' ) );
 
-		// Single options. When a current value already exists (for example after a temporary
-		// rollback to 1.1.x re-created empty legacy defaults), the current value wins.
+		// Single options this plugin stored. When a current value already exists (for example after
+		// a temporary rollback to 1.1.x re-created empty legacy defaults), the current value wins.
 		foreach ( array( 'settings', 'cache_version', 'design_presets' ) as $key ) {
 			$legacy  = $wpdb->get_var( $wpdb->prepare( "SELECT option_id FROM {$wpdb->options} WHERE option_name = %s", $old . '_' . $key ) );
 			$current = $wpdb->get_var( $wpdb->prepare( "SELECT option_id FROM {$wpdb->options} WHERE option_name = %s", 'ashbte_' . $key ) );
@@ -104,17 +130,28 @@ class ASHBTE_Migration {
 			$wpdb->query( $wpdb->prepare( "UPDATE IGNORE {$wpdb->options} SET option_name = CONCAT(%s, SUBSTRING(option_name, %d)) WHERE option_name LIKE %s", 'ashbte_' . $group, strlen( $old . '_' . $group ) + 1, $wpdb->esc_like( $old . '_' . $group ) . '%' ) );
 		}
 
-		// Short-lived data is safe to drop: rating caches, rate limits and submission locks.
-		foreach ( array( $old . '_submit_lock_', '_transient_' . $old . '_', '_transient_timeout_' . $old . '_' ) as $prefix ) {
+		// Short-lived data this plugin created is safe to drop: rating caches, rate limits,
+		// retry receipts and submission locks. Other "abt_" transients are left alone.
+		$prefixes = array( $old . '_submit_lock_' );
+		foreach ( array( 'stats_', 'rate_', 'retry_' ) as $transient ) {
+			$prefixes[] = '_transient_' . $old . '_' . $transient;
+			$prefixes[] = '_transient_timeout_' . $old . '_' . $transient;
+		}
+		foreach ( $prefixes as $prefix ) {
 			$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( $prefix ) . '%' ) );
 		}
 
-		// Saved shortcodes and blocks in posts, revisions and Elementor data.
+		// Saved shortcodes and blocks in posts, revisions and Elementor data. Elementor rebuilds
+		// its element cache, which is dropped only for documents whose data was rewritten.
+		$elementor = array();
 		foreach ( self::CONTENT as $from => $to ) {
 			$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->posts} SET post_content = REPLACE(post_content, %s, %s) WHERE post_content LIKE %s", $from, $to, '%' . $wpdb->esc_like( $from ) . '%' ) );
+			$elementor = array_merge( $elementor, $wpdb->get_col( $wpdb->prepare( "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_value LIKE %s", '_elementor_data', '%' . $wpdb->esc_like( $from ) . '%' ) ) );
 			$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->postmeta} SET meta_value = REPLACE(meta_value, %s, %s) WHERE meta_key = %s AND meta_value LIKE %s", $from, $to, '_elementor_data', '%' . $wpdb->esc_like( $from ) . '%' ) );
 		}
-		$wpdb->delete( $wpdb->postmeta, array( 'meta_key' => '_elementor_element_cache' ) ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Elementor rebuilds it.
+		foreach ( array_unique( array_map( 'intval', $elementor ) ) as $post_id ) {
+			$wpdb->delete( $wpdb->postmeta, array( 'post_id' => $post_id, 'meta_key' => '_elementor_element_cache' ) );
+		}
 
 		$wpdb->delete( $wpdb->options, array( 'option_name' => $old . '_plugin_version' ) );
 
@@ -146,6 +183,7 @@ class ASHBTE_Migration {
 		}
 
 		update_option( ASHBTE_CACHE_OPTION, wp_generate_uuid4() );
+		update_option( self::DONE, ASHBTE_VERSION, false );
 	}
 
 	/** Apply the content renames to every string inside a widget settings array. */

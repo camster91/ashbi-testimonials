@@ -26,7 +26,14 @@ class ASHBTE_Editors {
 		$blocks = array();
 		foreach ( array( 'testimonials', 'rating', 'review-form' ) as $kind ) {
 			$path = ASHBTE_PLUGIN_DIR . 'blocks/' . $kind . '/block.json';
-			$blocks[] = json_decode( file_get_contents( $path ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local bundled metadata only.
+			$block = json_decode( file_get_contents( $path ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local bundled metadata only.
+			// Core translates block.json titles and descriptions on registration; use those.
+			$registered = WP_Block_Type_Registry::get_instance()->get_registered( 'ashbte/' . $kind );
+			if ( $registered ) {
+				$block['title']       = $registered->title;
+				$block['description'] = $registered->description;
+			}
+			$blocks[] = $block;
 		}
 		$collections = array();
 		if ( current_user_can( ashbte_capability() ) ) {

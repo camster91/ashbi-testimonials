@@ -45,7 +45,7 @@ $ashbte_cleanup_site = static function () {
 		// phpcs:enable
 	}
 
-	foreach ( array( 'ashbte_settings', 'ashbte_plugin_version', 'ashbte_cache_version', 'ashbte_design_presets' ) as $ashbte_key ) {
+	foreach ( array( 'ashbte_settings', 'ashbte_plugin_version', 'ashbte_cache_version', 'ashbte_design_presets', 'ashbte_legacy_migrated', 'ashbte_form_modes' ) as $ashbte_key ) {
 		delete_option( $ashbte_key );
 	}
 

@@ -49,9 +49,11 @@ class ASHBTE_Render {
 	 * often cached for longer than a nonce lives, so the script asks for a current one
 	 * before it submits. It also re-signs the review-form targets on the page: a cached
 	 * form's signed target stops verifying when the site's salts change, and would
-	 * otherwise fail as "expired" until the page cache is purged. Only well-formed
-	 * targets of existing collections are signed, which grants nothing a rendered form
-	 * does not already show. This endpoint changes nothing.
+	 * otherwise fail as "expired" until the page cache is purged. A target is only
+	 * signed when its collection has a known review form, and a target that would accept
+	 * a review without a rating only when that collection has a known form without stars
+	 * (see ASHBTE_Form::sign_target()), so a star form is never downgraded. This endpoint
+	 * changes nothing.
 	 */
 	public function ajax_public_nonce() {
 		nocache_headers();

@@ -219,8 +219,27 @@ try {
 		// Only well-formed targets for existing collections are signed, and the list is bounded.
 		$hostile = $refresh( array( 'targets' => array( '999999999:0', 'not-a-target', $col['id'] . ':0:2', $col['id'] . ':0:1:1', array( 'nested' ), str_repeat( '9', 60 ) . ':0' ) ) );
 		$check( empty( $hostile['tokens'] ), 'malformed or unknown targets are never signed' );
-		$modes = $refresh( array( 'targets' => array( $col['id'] . ':0:1', $col['id'] . ':0:0', $col['id'] . ':0' ) ) );
-		$check( 3 === count( $modes['tokens'] ), 'targets with a star-mode suffix, and legacy targets without one, are re-signed' );
+		// Re-signing never downgrades a form: a no-star (:0) or legacy target, which accepts a review
+		// without a rating, is only signed for a collection with a recorded no-star form.
+		$star_only = $data->save_collection( array( 'name' => 'Refresh star-only collection' ) );
+		do_shortcode( '[ashbte_form collection="' . $star_only['id'] . '"]' );
+		$modes = $refresh( array( 'targets' => array( $star_only['id'] . ':0:1', $star_only['id'] . ':0:0', $star_only['id'] . ':0' ) ) );
+		$check( array( $star_only['id'] . ':0:1' ) === array_keys( $modes['tokens'] ), 'a star form target is re-signed, but never as a no-star or legacy target' );
+		$no_form = $data->save_collection( array( 'name' => 'Refresh collection without a form' ) );
+		$none = $refresh( array( 'targets' => array( $no_form['id'] . ':0:1', $no_form['id'] . ':0:0', $no_form['id'] . ':0' ) ) );
+		$check( array() === $none['tokens'], 'a collection with no recorded review form gets no signed targets' );
+		$mixed = $refresh( array( 'targets' => array( $col['id'] . ':0:1', $col['id'] . ':0:0', $col['id'] . ':0' ) ) );
+		$check( 3 === count( $mixed['tokens'] ), 'a collection with a recorded no-star form still re-signs its no-star and legacy targets' );
+		// Pages cached before a form was rendered again are known from the page index.
+		$indexed = $data->save_collection( array( 'name' => 'Refresh indexed page collection' ) );
+		$indexed_page = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Indexed star form', 'post_content' => '[ashbte_form collection="' . $indexed['id'] . '"]' ) );
+		$check( ',' . $indexed['id'] . ',' === get_post_meta( $indexed_page, '_ashbte_review_form_collections', true ), 'saving the page records its review form' );
+		$from_index = $refresh( array( 'targets' => array( $indexed['id'] . ':0:1', $indexed['id'] . ':0:0', $indexed['id'] . ':0' ) ) );
+		$check( array( $indexed['id'] . ':0:1' ) === array_keys( $from_index['tokens'] ), 'an indexed star form is re-signed only with stars' );
+		wp_update_post( array( 'ID' => $indexed_page, 'post_content' => '[ashbte_form collection="' . $indexed['id'] . '" rating="0"]' ) );
+		$from_index = $refresh( array( 'targets' => array( $indexed['id'] . ':0:0' ) ) );
+		$check( array( $indexed['id'] . ':0:0' ) === array_keys( $from_index['tokens'] ), 'an indexed no-star form re-signs its no-star target' );
+		wp_delete_post( $indexed_page, true );
 		$private = wp_insert_post( array( 'post_type' => 'post', 'post_status' => 'private', 'post_title' => 'Private product stand-in' ) );
 		$public  = wp_insert_post( array( 'post_type' => 'post', 'post_status' => 'publish', 'post_title' => 'Public product stand-in' ) );
 		$scoped  = $refresh( array( 'targets' => array( $col['id'] . ':' . $private, $col['id'] . ':' . $public, $col['id'] . ":0\n" ) ) );
@@ -229,7 +248,9 @@ try {
 		wp_delete_post( $public, true );
 		$extra = array();
 		foreach ( range( 1, 24 ) as $i ) {
-			$extra[] = $data->save_collection( array( 'name' => 'Refresh bound ' . $i ) )['id'] . ':0';
+			$bound   = $data->save_collection( array( 'name' => 'Refresh bound ' . $i ) )['id'];
+			do_shortcode( '[ashbte_form collection="' . $bound . '" rating="0"]' );
+			$extra[] = $bound . ':0';
 		}
 		$many = $refresh( array( 'targets' => $extra ) );
 		$check( 20 === count( $many['tokens'] ), 'one refresh signs a bounded number of targets' );

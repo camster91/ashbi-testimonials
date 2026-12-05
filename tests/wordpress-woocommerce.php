@@ -134,4 +134,14 @@ $nodes = $disabled_schema->get_data();
 $node = end( $nodes );
 ashbte_assert( 2 === (int) $node['aggregateRating']['reviewCount'], 'schema opt-out leaves native WooCommerce ratings unchanged' );
 
+// WooCommerce must list the plugin as compatible with High-Performance Order Storage.
+$ashbte_plugin = plugin_basename( ASHBTE_PLUGIN_FILE );
+if ( method_exists( 'Automattic\\WooCommerce\\Utilities\\FeaturesUtil', 'get_compatible_plugins_for_feature' ) ) {
+	$ashbte_hpos = \Automattic\WooCommerce\Utilities\FeaturesUtil::get_compatible_plugins_for_feature( 'custom_order_tables' );
+} else {
+	$ashbte_hpos = wc_get_container()->get( \Automattic\WooCommerce\Internal\Features\FeaturesController::class )->get_compatible_plugins_for_feature( 'custom_order_tables' );
+}
+ashbte_assert( in_array( $ashbte_plugin, (array) ( $ashbte_hpos['compatible'] ?? array() ), true ), 'WooCommerce reports the plugin compatible with HPOS (custom_order_tables)' );
+ashbte_assert( ! in_array( $ashbte_plugin, (array) ( $ashbte_hpos['incompatible'] ?? array() ), true ) && ! in_array( $ashbte_plugin, (array) ( $ashbte_hpos['uncertain'] ?? array() ), true ), 'WooCommerce does not list the plugin as incompatible or uncertain for HPOS' );
+
 fwrite( STDOUT, 'OK: ' . $GLOBALS['ashbte_checks'] . " WooCommerce checks passed\n" );

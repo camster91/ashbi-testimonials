@@ -13,6 +13,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 class ASHBTE_Form {
 
 	const MAX_PER_HOUR = 5;
+	/** Option: collection ID => star modes its forms rendered with ('1' stars shown, '0' hidden). */
+	const MODES_OPTION = 'ashbte_form_modes';
 	const FIELD_LIMITS = array( 'author' => 120, 'email' => 190, 'role' => 120, 'company' => 120, 'location' => 120, 'headline' => 160, 'content' => 5000, 'rating' => 1, 'consent' => 1, 'ashbte_form' => 100, 'ashbte_target' => 40, 'ashbte_token' => 128, 'ashbte_website' => 200, 'ashbte_nonce' => 64 );
 
 	/**
@@ -47,15 +49,20 @@ class ASHBTE_Form {
 	}
 
 	/**
-	 * A current token for a cached form's target, or '' when the target is malformed,
-	 * its collection does not exist or its product is not a public post. A form can
-	 * only ever be rendered for such targets, so signing them reveals nothing new.
+	 * A current token for a cached form's target, or '' when it must not be signed.
+	 *
+	 * Re-signing never grants more than a rendered form already shows. The target must be
+	 * well formed, its collection must exist and have a known review form, and its product
+	 * must be a public post. A star target (":1") is only ever signed as itself. No-star
+	 * (":0") and legacy targets without a suffix accept a review without a rating, so they
+	 * are only signed when the collection has a known form that hides the stars; a
+	 * collection whose forms all show stars can never be downgraded through this endpoint.
 	 *
 	 * @param string $target "collection:product[:stars]" as rendered in the form.
 	 * @return string
 	 */
 	public function sign_target( $target ) {
-		if ( ! is_string( $target ) || strlen( $target ) > self::FIELD_LIMITS['ashbte_target'] || ! preg_match( '/^(\d+):(\d+)(?::[01])?$/D', $target, $parts ) ) {
+		if ( ! is_string( $target ) || strlen( $target ) > self::FIELD_LIMITS['ashbte_target'] || ! preg_match( '/^(\d+):(\d+)(?::([01]))?$/D', $target, $parts ) ) {
 			return '';
 		}
 		$term    = get_term( (int) $parts[1], ASHBTE_Data::TAXONOMY );
@@ -63,7 +70,65 @@ class ASHBTE_Form {
 		if ( ! $term instanceof WP_Term || ( $product && ! is_post_publicly_viewable( $product ) ) ) {
 			return '';
 		}
+		$modes = $this->known_modes( (int) $term->term_id );
+		if ( ! $modes || ( '1' !== ( $parts[3] ?? '' ) && ! in_array( '0', $modes, true ) ) ) {
+			return '';
+		}
 		return $this->token( time(), $target );
+	}
+
+	/** Remember that a collection's form rendered with ('1') or without ('0') stars. */
+	private function remember_mode( $term_id, $stars ) {
+		$mode  = $stars ? '1' : '0';
+		$all   = get_option( self::MODES_OPTION, array() );
+		$all   = is_array( $all ) ? $all : array();
+		$known = (string) ( $all[ $term_id ] ?? '' );
+		if ( ! str_contains( $known, $mode ) ) {
+			// Written once per collection and mode. A lost concurrent write is simply recorded on a later render.
+			$all[ $term_id ] = $known . $mode;
+			update_option( self::MODES_OPTION, $all, false );
+		}
+	}
+
+	/**
+	 * Star modes of the review forms known for a collection: forms rendered on this site,
+	 * forms saved in published pages (for pages cached before they rendered again) and the
+	 * WooCommerce product tab.
+	 *
+	 * @return string[] '1' for a form with stars, '0' for a form without.
+	 */
+	private function known_modes( $term_id ) {
+		$all   = get_option( self::MODES_OPTION, array() );
+		$modes = array_filter( str_split( is_array( $all ) ? (string) ( $all[ $term_id ] ?? '' ) : '' ), static fn( $mode ) => in_array( $mode, array( '0', '1' ), true ) );
+		if ( ! in_array( '0', $modes, true ) ) {
+			$pages = get_posts(
+				array(
+					'post_type'   => 'page',
+					'post_status' => 'publish',
+					'numberposts' => 10,
+					'orderby'     => 'modified ID',
+					'meta_query'  => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Bounded lookup of the review form page index.
+						array(
+							'key'     => '_ashbte_review_form_collections',
+							'value'   => ',' . (int) $term_id . ',',
+							'compare' => 'LIKE',
+						),
+					),
+				)
+			);
+			foreach ( $pages as $page ) {
+				foreach ( ASHBTE_Admin::review_forms( $page->post_content ) as $form ) {
+					if ( (int) $term_id === $form['collection'] ) {
+						$modes[] = $form['stars'] ? '1' : '0';
+					}
+				}
+			}
+			$settings = ashbte_settings();
+			if ( ASHBTE_WooCommerce::active() && '1' === $settings['woo_tab'] && (int) $settings['woo_collection'] === (int) $term_id ) {
+				$modes[] = '1';
+			}
+		}
+		return array_values( array_unique( $modes ) );
 	}
 
 	/**
@@ -93,6 +158,7 @@ class ASHBTE_Form {
 		$stars      = '0' !== (string) $atts['rating'];
 		// The signed target records whether stars are shown, so the server knows a rating is required.
 		$target     = $term->term_id . ':' . $product_id . ':' . ( $stars ? '1' : '0' );
+		$this->remember_mode( (int) $term->term_id, $stars );
 		$fields     = array_map( 'trim', explode( ',', (string) $atts['fields'] ) );
 		$form_id    = 'ashbte-form-' . $term->term_id . ( $product_id ? '-' . $product_id : '' );
 		$this->form_counts[ $form_id ] = ( $this->form_counts[ $form_id ] ?? 0 ) + 1;
@@ -131,7 +197,7 @@ class ASHBTE_Form {
 				<input type="hidden" name="ashbte_target" value="<?php echo esc_attr( $target ); ?>" />
 				<input type="hidden" name="ashbte_form" value="<?php echo esc_attr( $form_id ); ?>" />
 				<input type="hidden" name="ashbte_token" value="<?php echo esc_attr( $this->token( time(), $target ) ); ?>" />
-				<div class="ashbte-form__hp" aria-hidden="true"><label>Website <input type="text" name="ashbte_website" tabindex="-1" autocomplete="off" /></label></div>
+				<div class="ashbte-form__hp" aria-hidden="true"><label><?php esc_html_e( 'Website', 'ashbi-testimonials' ); ?> <input type="text" name="ashbte_website" tabindex="-1" autocomplete="off" /></label></div>
 
 				<?php if ( $stars ) : ?>
 					<?php $rating_invalid = 'rating' === $status; ?>

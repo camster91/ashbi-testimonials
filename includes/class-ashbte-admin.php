@@ -93,20 +93,32 @@ class ASHBTE_Admin {
 
 	/** Find forms directly embedded in a page, including forms inside nested blocks. */
 	private static function review_form_collections( $content ) {
-		if ( ! str_contains( $content, 'ashbte/review-form' ) && ! str_contains( $content, 'ashbte_form' ) ) {
+		return array_values( array_unique( array_column( self::review_forms( $content ), 'collection' ) ) );
+	}
+
+	/**
+	 * Every review form directly embedded in content, with whether it shows stars.
+	 *
+	 * @param string $content Post content.
+	 * @return array<int, array{collection: int, stars: bool}>
+	 */
+	public static function review_forms( $content ) {
+		if ( ! is_string( $content ) || ( ! str_contains( $content, 'ashbte/review-form' ) && ! str_contains( $content, 'ashbte_form' ) ) ) {
 			return array();
 		}
 		$refs = array();
 		$walk = static function ( $blocks ) use ( &$walk, &$refs ) {
 			foreach ( $blocks as $block ) {
 				if ( 'ashbte/review-form' === $block['blockName'] ) {
-					$refs[] = $block['attrs']['collection'] ?? '';
+					// The block always shows stars.
+					$refs[] = array( $block['attrs']['collection'] ?? '', true );
 				} elseif ( in_array( $block['blockName'], array( null, 'core/freeform', 'core/shortcode' ), true ) ) {
 					preg_match_all( '/' . get_shortcode_regex( array( 'ashbte_form' ) ) . '/s', $block['innerHTML'], $matches, PREG_SET_ORDER );
 					foreach ( $matches as $match ) {
 						if ( '[' !== $match[1] || ']' !== $match[6] ) {
 							$attrs  = shortcode_parse_atts( $match[3] );
-							$refs[] = $attrs['collection'] ?? '';
+							$attrs  = is_array( $attrs ) ? $attrs : array();
+							$refs[] = array( $attrs['collection'] ?? '', '0' !== (string) ( $attrs['rating'] ?? '1' ) );
 						}
 					}
 				}
@@ -115,16 +127,16 @@ class ASHBTE_Admin {
 		};
 		$walk( parse_blocks( $content ) );
 
-		$ids = array();
+		$forms = array();
 		foreach ( $refs as $ref ) {
-			if ( is_string( $ref ) && '' !== $ref ) {
-				$term = ASHBTE_Data::instance()->find_collection( $ref );
+			if ( is_string( $ref[0] ) && '' !== $ref[0] ) {
+				$term = ASHBTE_Data::instance()->find_collection( $ref[0] );
 				if ( $term ) {
-					$ids[] = (int) $term->term_id;
+					$forms[] = array( 'collection' => (int) $term->term_id, 'stars' => $ref[1] );
 				}
 			}
 		}
-		return array_unique( $ids );
+		return $forms;
 	}
 
 	/** Return a public page that still contains this collection's form. */
@@ -718,6 +730,13 @@ class ASHBTE_Admin {
 			'delete_on_uninstall' => isset( $_POST['delete_on_uninstall'] ) && '1' === $_POST['delete_on_uninstall'] ? '1' : '0',
 		);
 		// phpcs:enable
+		if ( ! ASHBTE_WooCommerce::active() ) {
+			// The WooCommerce controls are hidden while WooCommerce is inactive; keep their saved choices.
+			$stored = ashbte_settings();
+			foreach ( array( 'woo_tab', 'woo_collection', 'review_requests' ) as $key ) {
+				$settings[ $key ] = (string) $stored[ $key ];
+			}
+		}
 		update_option( ASHBTE_SETTINGS_OPTION, $settings, false );
 		wp_safe_redirect( self::url( array( 'settings-updated' => '1' ) ) );
 		exit;

@@ -4,7 +4,7 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 if ( ! current_user_can( 'manage_options' ) ) { return; }
 $ashbte_presets = ASHBTE_Presets::all();
 $ashbte_key = ASHBTE_Admin::nav_arg( 'preset' );
-$ashbte_design = $ashbte_presets[ $ashbte_key ] ?? array( 'name' => '', 'layout' => 'grid', 'columns' => '3', 'theme' => 'light', 'accent' => '#2457ff' );
+$ashbte_design = $ashbte_presets[ $ashbte_key ] ?? array( 'name' => '', 'layout' => 'grid', 'columns' => '3', 'theme' => 'light', 'look' => '', 'accent' => '#2457ff' );
 ?>
 <details class="ashbte-panel ashbte-settings" id="ashbte-design-presets">
  <summary><?php esc_html_e( 'Reusable designs', 'ashbi-testimonials' ); ?></summary>
@@ -27,6 +27,7 @@ $ashbte_design = $ashbte_presets[ $ashbte_key ] ?? array( 'name' => '', 'layout'
   <p><label><?php esc_html_e( 'Layout', 'ashbi-testimonials' ); ?> <select name="layout"><?php foreach ( ASHBTE_Data::layouts() as $ashbte_value => $ashbte_label ) : ?><option value="<?php echo esc_attr( $ashbte_value ); ?>" <?php selected( $ashbte_design['layout'], $ashbte_value ); ?>><?php echo esc_html( $ashbte_label ); ?></option><?php endforeach; ?></select></label></p>
   <p><label><?php esc_html_e( 'Columns', 'ashbi-testimonials' ); ?> <input name="columns" type="number" min="1" max="4" value="<?php echo esc_attr( $ashbte_design['columns'] ); ?>" /></label></p>
   <p><label><?php esc_html_e( 'Theme', 'ashbi-testimonials' ); ?> <select name="theme"><?php foreach ( array( 'light' => __( 'Light', 'ashbi-testimonials' ), 'dark' => __( 'Dark', 'ashbi-testimonials' ), 'auto' => __( 'Automatic', 'ashbi-testimonials' ) ) as $ashbte_value => $ashbte_label ) : ?><option value="<?php echo esc_attr( $ashbte_value ); ?>" <?php selected( $ashbte_design['theme'], $ashbte_value ); ?>><?php echo esc_html( $ashbte_label ); ?></option><?php endforeach; ?></select></label></p>
+  <p><label><?php esc_html_e( 'Look', 'ashbi-testimonials' ); ?> <select name="look"><?php foreach ( array( '' => __( 'Classic', 'ashbi-testimonials' ), 'minimal' => __( 'Minimal', 'ashbi-testimonials' ), 'editorial' => __( 'Editorial', 'ashbi-testimonials' ), 'bold' => __( 'Bold', 'ashbi-testimonials' ), 'glass' => __( 'Glass', 'ashbi-testimonials' ) ) as $ashbte_value => $ashbte_label ) : ?><option value="<?php echo esc_attr( $ashbte_value ); ?>" <?php selected( (string) ( $ashbte_design['look'] ?? '' ), (string) $ashbte_value ); ?>><?php echo esc_html( $ashbte_label ); ?></option><?php endforeach; ?></select></label></p>
   <p><label><?php esc_html_e( 'Accent colour', 'ashbi-testimonials' ); ?> <input name="accent" type="color" value="<?php echo esc_attr( $ashbte_design['accent'] ?: '#2457ff' ); ?>" /></label></p>
   <p><button class="button button-primary" type="submit"><?php esc_html_e( 'Save design', 'ashbi-testimonials' ); ?></button></p>
  </form>

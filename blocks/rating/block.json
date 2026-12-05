@@ -6,7 +6,7 @@
   "title": "Rating Summary",
   "category": "widgets",
   "icon": "format-quote",
-  "description": "Display approved reviews, ratings or a moderated collection form.",
+  "description": "Show the average star rating and review count for a collection or product.",
   "textdomain": "ashbi-testimonials",
   "attributes": {
     "collection": {
@@ -54,12 +54,10 @@
       "default": "avatar,rating,headline,role,company,source,verified"
     },
     "title": {
-      "type": "string",
-      "default": "Leave a review"
+      "type": "string"
     },
     "button": {
-      "type": "string",
-      "default": "Submit review"
+      "type": "string"
     },
     "preset": {
       "type": "string",

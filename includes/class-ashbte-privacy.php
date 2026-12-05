@@ -105,7 +105,6 @@ class ASHBTE_Privacy {
 					$data[] = array( 'name' => $field['label'], 'value' => $field['value'] );
 				}
 			}
-			// Legacy revisions have no reviewer identity. Leave them for manual privacy review.
 			$terms = wp_get_object_terms( $id, ASHBTE_Data::TAXONOMY, array( 'fields' => 'names' ) );
 			if ( ! is_wp_error( $terms ) && $terms ) {
 				$data[] = array( 'name' => __( 'Collections', 'ashbi-testimonials' ), 'value' => implode( ', ', $terms ) );
@@ -116,6 +115,22 @@ class ASHBTE_Privacy {
 				'item_id' => 'ashbte-testimonial-' . $id,
 				'data' => $data,
 			);
+			// Earlier versions of the reviewer's name and text are kept as revisions of the review.
+			// Read them directly: revisions stay stored even where new revisions are disabled. The newest 100 are exported.
+			$revisions = get_posts( array( 'post_type' => 'revision', 'post_status' => 'inherit', 'post_parent' => $id, 'numberposts' => self::BATCH_SIZE, 'orderby' => 'ID', 'order' => 'DESC' ) );
+			foreach ( $revisions as $revision ) {
+				$items[] = array(
+					'group_id' => 'ashbi-testimonials-revisions',
+					'group_label' => __( 'Testimonial revisions', 'ashbi-testimonials' ),
+					'item_id' => 'ashbte-testimonial-' . $id . '-revision-' . $revision->ID,
+					'data' => array(
+						array( 'name' => __( 'Revision of testimonial', 'ashbi-testimonials' ), 'value' => (string) $id ),
+						array( 'name' => __( 'Name', 'ashbi-testimonials' ), 'value' => $revision->post_title ),
+						array( 'name' => __( 'Review', 'ashbi-testimonials' ), 'value' => $revision->post_content ),
+						array( 'name' => __( 'Date', 'ashbi-testimonials' ), 'value' => $revision->post_date ),
+					),
+				);
+			}
 		}
 		return array( 'data' => $items, 'done' => count( $ids ) < self::BATCH_SIZE );
 	}
