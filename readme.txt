@@ -4,7 +4,7 @@ Tags: testimonials, reviews, product reviews, star rating, shortcode
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 1.3.0
+Stable tag: 1.3.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -65,6 +65,15 @@ Use WordPress Tools > Export Personal Data or Erase Personal Data with the email
 
 == Changelog ==
 
+= 1.3.1 =
+* Upgrading from 1.1.x now only moves this plugin's own data. Settings or data from another plugin that also uses "abt" names are never renamed or deleted.
+* Declares compatibility with WooCommerce High-Performance Order Storage.
+* Review forms that show stars can no longer be sent without a rating by altering the form.
+* Privacy exports now include earlier versions (revisions) of a review.
+* Editing a design preset keeps its look, and saving settings while WooCommerce is inactive keeps the WooCommerce options.
+* Translation fixes: the Review Form block uses the translated title and button text, and every block has its own description.
+* Deleting or trashing other posts no longer clears the cached rating summaries.
+
 = 1.3.0 =
 * When the review form shows stars, a 1 to 5 star rating is now required, and no star is preselected. Forms without stars never store a rating.
 * Only administrators can import or export reviews, because exports include reviewer email addresses. Editors and shop managers can still read, edit and moderate reviews. The Import / export menu is hidden from users who cannot use it.
@@ -108,6 +117,9 @@ Use WordPress Tools > Export Personal Data or Erase Personal Data with the email
 * First release.
 
 == Upgrade Notice ==
+
+= 1.3.1 =
+Safer upgrades from 1.1.x, WooCommerce order storage compatibility, and privacy, settings and translation fixes.
 
 = 1.3.0 =
 Star ratings are now required on review forms that show stars, and only administrators can import or export reviews.
