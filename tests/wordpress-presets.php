@@ -40,5 +40,35 @@ try {
 	$with_look = array( 'version' => 1, 'presets' => array( 'glassy' => array( 'name' => 'Glassy', 'layout' => 'grid', 'columns' => '3', 'theme' => 'dark', 'look' => 'glass', 'accent' => '' ) ) );
 	$check( true === ASHBTE_Presets::import_json( wp_json_encode( $with_look ) ) && 'glass' === ASHBTE_Presets::all()['glassy']['look'], 'presets can save a look' );
 	$check( is_wp_error( ASHBTE_Presets::import_json( wp_json_encode( array( 'version' => 1, 'presets' => array( 'x' => array( 'name' => 'X', 'look' => 'neon' ) ) ) ) ) ), 'unknown looks in presets are rejected' );
+	// Editing a preset in the admin form keeps its look: the form offers and preselects it.
+	$admins = get_users( array( 'role' => 'administrator', 'number' => 1, 'fields' => 'ids' ) );
+	$editor_user = get_current_user_id();
+	wp_set_current_user( (int) $admins[0] );
+	$old_get = $_GET;
+	$_GET = array( '_ashbte_nav' => wp_create_nonce( ASHBTE_Admin::NAV_NONCE ), 'preset' => 'glassy' );
+	ob_start();
+	include ASHBTE_PLUGIN_DIR . 'admin/views/presets.php';
+	$view = (string) ob_get_clean();
+	$_GET = $old_get;
+	$check( 1 === preg_match( '/<select name="look">(.*?)<\/select>/s', $view, $look_select ), 'the preset form has a look field' );
+	$check( 1 === preg_match( '/<option value="glass"\s+selected=([\'"])selected\1/', $look_select[1] ), 'editing a preset preselects its saved look' );
+	$check( false !== strpos( $look_select[1], '<option value=""' ), 'the look field offers the classic cards' );
+	foreach ( ASHBTE_Shortcode::looks() as $look ) {
+		$check( false !== strpos( $look_select[1], 'value="' . $look . '"' ), 'the look field offers ' . $look );
+	}
+	// Saving the edit form unchanged (as the browser posts it) keeps the look.
+	$posted = array( 'operation' => 'save', 'preset_key' => 'glassy', 'name' => 'Glassy', 'layout' => 'grid', 'columns' => '3', 'theme' => 'dark', 'look' => 'glass', 'accent' => '#2457ff' );
+	preg_match_all( '/<(?:input|select)[^>]*name="([a-z_]+)"/', substr( $view, strpos( $view, 'value="save"' ) ), $names );
+	$check( in_array( 'look', $names[1], true ), 'the save form posts the look' );
+	$_POST = array_merge( $posted, array( '_wpnonce' => wp_create_nonce( 'ashbte_presets' ) ) );
+	$_REQUEST = $_POST;
+	$stop = static function () { throw new ASHBTE_Preset_Denied( 'redirect' ); };
+	add_filter( 'wp_redirect', $stop );
+	try { ASHBTE_Presets::handle(); } catch ( ASHBTE_Preset_Denied $end ) { unset( $end ); }
+	remove_filter( 'wp_redirect', $stop );
+	$_POST = array();
+	$_REQUEST = array();
+	wp_set_current_user( $editor_user );
+	$check( 'glass' === ( ASHBTE_Presets::all()['glassy']['look'] ?? '' ), 'saving an edited preset keeps its look' );
 } finally { update_option( 'ashbte_design_presets', $before, false ); }
 fwrite( STDOUT, "OK: preset validation, portability and rendering passed\n" );

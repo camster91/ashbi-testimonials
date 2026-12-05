@@ -98,6 +98,25 @@ try {
 	delete_transient( $rate_key );
 }
 
+// Rating caches depend only on testimonials: other post types must not invalidate them.
+$unrelated = wp_insert_post( array( 'post_type' => 'post', 'post_status' => 'publish', 'post_title' => 'Unrelated cache post' ) );
+$cache_token = get_option( ASHBTE_CACHE_OPTION );
+wp_trash_post( $unrelated );
+$check( $cache_token === get_option( ASHBTE_CACHE_OPTION ), 'trashing an unrelated post keeps cached rating summaries' );
+wp_untrash_post( $unrelated );
+$check( $cache_token === get_option( ASHBTE_CACHE_OPTION ), 'restoring an unrelated post keeps cached rating summaries' );
+wp_delete_post( $unrelated, true );
+$check( $cache_token === get_option( ASHBTE_CACHE_OPTION ), 'deleting an unrelated post keeps cached rating summaries' );
+$cached_review = $data->save( array( 'author' => 'Cache token reviewer', 'content' => 'Cache token review.', 'rating' => 4, 'collections' => array( $collection['id'] ) ) );
+foreach ( array( 'trashing' => 'wp_trash_post', 'restoring' => 'wp_untrash_post' ) as $label => $change ) {
+	$cache_token = get_option( ASHBTE_CACHE_OPTION );
+	$change( $cached_review );
+	$check( $cache_token !== get_option( ASHBTE_CACHE_OPTION ), $label . ' a testimonial invalidates cached rating summaries' );
+}
+$cache_token = get_option( ASHBTE_CACHE_OPTION );
+wp_delete_post( $cached_review, true );
+$check( $cache_token !== get_option( ASHBTE_CACHE_OPTION ), 'deleting a testimonial invalidates cached rating summaries' );
+
 if ( $failures ) {
 	throw new RuntimeException( "Review regressions:\n" . implode( "\n", $failures ) );
 }

@@ -26,6 +26,32 @@ $form = ASHBTE_Editors::render( 'review-form', $attrs );
 $check( false !== strpos( $form, 'name="ashbte_target" value="' . $col['id'] . ':0:1"' ), 'form renderer binds to the selected collection' );
 $check( ! wp_script_is( 'ashbte-block-editor', 'enqueued' ), 'editor script is not enqueued on the frontend' );
 
+// A form block that does not set its own title or button text uses the site's translation,
+// exactly like the shortcode. Nothing visible (including the honeypot label) is hard-coded English.
+$translate = static function ( $translation, $text, $domain ) {
+	if ( 'ashbi-testimonials' !== $domain ) {
+		return $translation;
+	}
+	return array( 'Leave a review' => 'Laissez un avis', 'Submit review' => 'Envoyer mon avis', 'Website' => 'Site internet' )[ $text ] ?? $translation;
+};
+add_filter( 'gettext', $translate, 10, 3 );
+try {
+	$translated = do_blocks( '<!-- wp:ashbte/review-form {"collection":"' . $col['id'] . '"} /-->' );
+	$check( false !== strpos( $translated, 'Laissez un avis' ) && false !== strpos( $translated, 'Envoyer mon avis' ) && false === strpos( $translated, 'Leave a review' ) && false === strpos( $translated, 'Submit review' ), 'review form block uses the translated default title and button' );
+	$check( false !== strpos( $translated, 'Site internet <input' ) && false === strpos( $translated, 'Website <input' ), 'the honeypot label is translatable' );
+	$custom = do_blocks( '<!-- wp:ashbte/review-form {"collection":"' . $col['id'] . '","title":"Tell us more","button":"Send it"} /-->' );
+	$check( false !== strpos( $custom, 'Tell us more' ) && false !== strpos( $custom, 'Send it' ), 'custom block title and button text are kept' );
+	$untitled = do_blocks( '<!-- wp:ashbte/review-form {"collection":"' . $col['id'] . '","title":""} /-->' );
+	$check( false === strpos( $untitled, 'ashbte-form__title' ), 'an intentionally empty block title still hides the heading' );
+} finally {
+	remove_filter( 'gettext', $translate, 10 );
+}
+$descriptions = array();
+foreach ( array( 'ashbte/testimonials', 'ashbte/rating', 'ashbte/review-form' ) as $name ) {
+	$descriptions[] = (string) $registry->get_registered( $name )->description;
+}
+$check( 3 === count( array_unique( $descriptions ) ), 'each block has its own description' );
+
 $admin = ASHBTE_Admin::instance();
 $block = '<!-- wp:ashbte/review-form {"collection":"' . $col['id'] . '"} /-->';
 $page_id = wp_insert_post( array( 'post_type' => 'page', 'post_title' => 'Review link lifecycle', 'post_content' => $block, 'post_status' => 'draft' ), true );

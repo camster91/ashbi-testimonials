@@ -222,6 +222,14 @@ $check( null === $result['return'] && false !== strpos( $result['message'], 'not
 add_filter( 'wp_redirect', $stop_redirect );
 $result = $admin_post( array( $admin, 'save_settings' ), 'ashbte_save_settings', 'valid', array(), array( 'schema' => '1', 'accent' => '#123456' ) );
 $check( 0 === strpos( $result['message'], 'redirect:' ) && '#123456' === ashbte_settings()['accent'], 'administrator can change settings' );
+if ( ! ASHBTE_WooCommerce::active() ) {
+	// The WooCommerce controls are not shown while WooCommerce is inactive, so saving must keep them.
+	update_option( ASHBTE_SETTINGS_OPTION, array_merge( ashbte_settings(), array( 'woo_tab' => '1', 'woo_collection' => '42', 'review_requests' => '1' ) ), false );
+	$result = $admin_post( array( $admin, 'save_settings' ), 'ashbte_save_settings', 'valid', array(), array( 'schema' => '1', 'accent' => '#123457' ) );
+	$kept = ashbte_settings();
+	$check( 0 === strpos( $result['message'], 'redirect:' ) && '#123457' === $kept['accent'], 'settings save while WooCommerce is inactive' );
+	$check( '1' === $kept['woo_tab'] && '42' === $kept['woo_collection'] && '1' === $kept['review_requests'], 'saving settings while WooCommerce is inactive keeps the WooCommerce tab, collection and reminder choices' );
+}
 update_option( ASHBTE_SETTINGS_OPTION, $old_settings, false );
 foreach ( array( 'missing', 'invalid', 'stale', $users['editor'] ) as $mode ) {
 	$label = is_int( $mode ) ? 'another user\'s' : $mode;
