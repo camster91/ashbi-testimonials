@@ -6,7 +6,7 @@
   "title": "Testimonials",
   "category": "widgets",
   "icon": "format-quote",
-  "description": "Display approved reviews, ratings or a moderated collection form.",
+  "description": "Display approved testimonials from a collection or product as a grid, slider, list or other layout.",
   "textdomain": "ashbi-testimonials",
   "attributes": {
     "collection": {
@@ -58,12 +58,10 @@
       "default": "avatar,rating,headline,role,company,source,verified"
     },
     "title": {
-      "type": "string",
-      "default": "Leave a review"
+      "type": "string"
     },
     "button": {
-      "type": "string",
-      "default": "Submit review"
+      "type": "string"
     },
     "preset": {
       "type": "string",

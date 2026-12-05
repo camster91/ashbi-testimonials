@@ -60,9 +60,9 @@ class ASHBTE_Data {
 	private function __construct() {
 		add_action( 'init', array( $this, 'register' ) );
 		add_action( 'save_post_' . self::POST_TYPE, array( $this, 'flush' ) );
-		add_action( 'deleted_post', array( $this, 'flush' ) );
-		add_action( 'trashed_post', array( $this, 'flush' ) );
-		add_action( 'untrashed_post', array( $this, 'flush' ) );
+		add_action( 'deleted_post', array( $this, 'flush_post' ), 10, 2 );
+		add_action( 'trashed_post', array( $this, 'flush_post' ) );
+		add_action( 'untrashed_post', array( $this, 'flush_post' ) );
 		add_action( 'edited_' . self::TAXONOMY, array( $this, 'flush' ) );
 		add_action( 'delete_' . self::TAXONOMY, array( $this, 'flush' ) );
 		add_filter( 'wp_untrash_post_status', array( $this, 'untrash_status' ), 10, 3 );
@@ -113,6 +113,20 @@ class ASHBTE_Data {
 				'query_var'    => false,
 			)
 		);
+	}
+
+	/**
+	 * Invalidate cached rating summaries when a testimonial is deleted, trashed or restored.
+	 * Summaries are built from testimonials only, so other post types never touch them.
+	 *
+	 * @param int          $post_id Post ID.
+	 * @param WP_Post|mixed $post    The deleted post (deleted_post), otherwise the previous status.
+	 */
+	public function flush_post( $post_id, $post = null ) {
+		$type = $post instanceof WP_Post ? $post->post_type : get_post_type( $post_id );
+		if ( self::POST_TYPE === $type ) {
+			$this->flush();
+		}
 	}
 
 	/** Invalidate cached rating summaries after any change. */

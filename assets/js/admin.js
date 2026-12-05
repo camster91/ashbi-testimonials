@@ -446,7 +446,7 @@
 				const text = ( item.content || '' ).replace( /<[^>]+>/g, '' );
 				return (
 					'<article class="ashbte-row" data-id="' + item.id + '">' +
-					'<label class="ashbte-row__check"><span class="screen-reader-text">' + esc( sprintf( __( 'Select %s', 'ashbi-testimonials' ), item.author ) ) + '</span><input type="checkbox" data-ashbte-select value="' + item.id + '" /></label>' +
+					'<label class="ashbte-row__check"><span class="screen-reader-text">' + esc( sprintf( /* translators: %s: reviewer name */ __( 'Select %s', 'ashbi-testimonials' ), item.author ) ) + '</span><input type="checkbox" data-ashbte-select value="' + item.id + '" /></label>' +
 					avatarHtml( item ) +
 					'<div class="ashbte-row__main">' +
 					'<div class="ashbte-row__top"><button type="button" class="ashbte-row__name" data-ashbte-edit="' + item.id + '">' + esc( item.author ) + '</button>' +
@@ -502,13 +502,13 @@
 
 	function renderPager( data ) {
 		if ( data.pages <= 1 ) {
-			pagerEl.innerHTML = data.total ? '<span class="ashbte-pager__total">' + esc( sprintf( _n( '%s testimonial', '%s testimonials', data.total, 'ashbi-testimonials' ), data.total.toLocaleString() ) ) + '</span>' : '';
+			pagerEl.innerHTML = data.total ? '<span class="ashbte-pager__total">' + esc( sprintf( /* translators: %s: number of testimonials */ _n( '%s testimonial', '%s testimonials', data.total, 'ashbi-testimonials' ), data.total.toLocaleString() ) ) + '</span>' : '';
 			return;
 		}
 		pagerEl.innerHTML =
-			'<span class="ashbte-pager__total">' + esc( sprintf( _n( '%s testimonial', '%s testimonials', data.total, 'ashbi-testimonials' ), data.total.toLocaleString() ) ) + '</span>' +
+			'<span class="ashbte-pager__total">' + esc( sprintf( /* translators: %s: number of testimonials */ _n( '%s testimonial', '%s testimonials', data.total, 'ashbi-testimonials' ), data.total.toLocaleString() ) ) + '</span>' +
 			'<button type="button" class="button" data-ashbte-page="' + ( state.page - 1 ) + '"' + ( state.page <= 1 ? ' disabled' : '' ) + '>&larr; ' + esc( __( 'Previous', 'ashbi-testimonials' ) ) + '</button>' +
-			'<span class="ashbte-pager__pos">' + esc( sprintf( __( 'Page %1$s of %2$s', 'ashbi-testimonials' ), state.page, data.pages ) ) + '</span>' +
+			'<span class="ashbte-pager__pos">' + esc( sprintf( /* translators: 1: current page number, 2: total number of pages */ __( 'Page %1$s of %2$s', 'ashbi-testimonials' ), state.page, data.pages ) ) + '</span>' +
 			'<button type="button" class="button" data-ashbte-page="' + ( state.page + 1 ) + '"' + ( state.page >= data.pages ? ' disabled' : '' ) + '>' + esc( __( 'Next', 'ashbi-testimonials' ) ) + ' &rarr;</button>';
 	}
 
@@ -516,7 +516,7 @@
 		const n = state.selected.size;
 		bulkEl.hidden = ! state.items.length;
 		bulkEl.classList.toggle( 'has-selection', n > 0 );
-		$( '[data-ashbte-selected-count]', bulkEl ).textContent = n ? sprintf( _n( '%s selected', '%s selected', n, 'ashbi-testimonials' ), n ) : __( 'Select all', 'ashbi-testimonials' );
+		$( '[data-ashbte-selected-count]', bulkEl ).textContent = n ? sprintf( /* translators: %s: number of selected testimonials */ _n( '%s selected', '%s selected', n, 'ashbi-testimonials' ), n ) : __( 'Select all', 'ashbi-testimonials' );
 		$( '[data-ashbte-select-all]', bulkEl ).checked = n > 0 && n === state.items.length;
 		$$( '[data-ashbte-bulk-action],[data-ashbte-bulk-delete],[data-ashbte-bulk-purge],[data-ashbte-bulk-collection]', bulkEl ).forEach( ( b ) => ( b.disabled = ! n ) );
 		// The trash only offers restore and permanent deletion.
@@ -594,7 +594,7 @@
 	async function bulk( action, value, ids = Array.from( state.selected ), trigger = null ) {
 		try {
 			const res = await request( 'bulk', { ids, bulk: action, value } );
-			status( sprintf( _n( '%s testimonial updated.', '%s testimonials updated.', res.updated, 'ashbi-testimonials' ), res.updated ) );
+			status( sprintf( /* translators: %s: number of testimonials */ _n( '%s testimonial updated.', '%s testimonials updated.', res.updated, 'ashbi-testimonials' ), res.updated ) );
 			const index = trigger === document.activeElement ? $$( '[data-ashbte-approve]', rowsEl ).indexOf( trigger ) : -1;
 			await load();
 			if ( index >= 0 && ( document.activeElement === document.body || document.activeElement === trigger ) ) {
@@ -623,12 +623,12 @@
 	$( '[data-ashbte-bulk-delete]', bulkEl ).addEventListener( 'click', async () => {
 		const ids = Array.from( state.selected );
 		// eslint-disable-next-line no-alert
-		if ( ! window.confirm( sprintf( _n( 'Move %s testimonial to the trash?', 'Move %s testimonials to the trash?', ids.length, 'ashbi-testimonials' ), ids.length ) ) ) {
+		if ( ! window.confirm( sprintf( /* translators: %s: number of testimonials */ _n( 'Move %s testimonial to the trash?', 'Move %s testimonials to the trash?', ids.length, 'ashbi-testimonials' ), ids.length ) ) ) {
 			return;
 		}
 		try {
 			const res = await request( 'delete', { ids } );
-			status( sprintf( _n( '%s testimonial moved to Trash.', '%s testimonials moved to Trash.', res.deleted, 'ashbi-testimonials' ), res.deleted ) );
+			status( sprintf( /* translators: %s: number of testimonials */ _n( '%s testimonial moved to Trash.', '%s testimonials moved to Trash.', res.deleted, 'ashbi-testimonials' ), res.deleted ) );
 			load();
 		} catch ( err ) {
 			status( err.message, true );
@@ -715,7 +715,7 @@
 			return '<div class="ashbte-field"><label>' + label + control + '</label>' + '<button type="button" class="button-link" data-custom-remove="' + esc( key ) + '">' + esc( __( 'Remove stored answer', 'ashbi-testimonials' ) ) + '</button>' + '</div>';
 		} ).join( '' );
 		const missing = Object.entries( defs ).filter( ( [ key ] ) => ! customSnapshots[ key ] );
-		customBox.insertAdjacentHTML( 'beforeend', '<p class="description">' + esc( sprintf( __( '%s of 10 stored answers. Remove an answer to make room for another question.', 'ashbi-testimonials' ), Object.keys( customSnapshots ).length ) ) + '</p>' );
+		customBox.insertAdjacentHTML( 'beforeend', '<p class="description">' + esc( sprintf( /* translators: %s: number of stored custom answers */ __( '%s of 10 stored answers. Remove an answer to make room for another question.', 'ashbi-testimonials' ), Object.keys( customSnapshots ).length ) ) + '</p>' );
 		if ( missing.length ) {
 			customBox.insertAdjacentHTML( 'beforeend', '<label>' + esc( __( 'Additional question', 'ashbi-testimonials' ) ) + '<select data-custom-choice>' + missing.map( ( [ key, field ] ) => '<option value="' + esc( key ) + '">' + esc( field.label ) + '</option>' ).join( '' ) + '</select></label><button type="button" class="button" data-custom-add' + ( Object.keys( customSnapshots ).length >= 10 ? ' disabled' : '' ) + '>' + esc( __( 'Add stored answer', 'ashbi-testimonials' ) ) + '</button>' );
 			$( '[data-custom-add]', customBox ).addEventListener( 'click', () => {
@@ -949,7 +949,7 @@
 		buttons.forEach( ( b ) => ( b.disabled = true ) );
 		try {
 			await request( 'save', { item } );
-			status( sprintf( __( 'Saved testimonial from %s.', 'ashbi-testimonials' ), item.author ) );
+			status( sprintf( /* translators: %s: reviewer name */ __( 'Saved testimonial from %s.', 'ashbi-testimonials' ), item.author ) );
 			load();
 			if ( addAnother ) {
 				openEditor( null );
@@ -1215,21 +1215,21 @@
 			try {
 				const res = await request( 'import', { rows: records.slice( i, i + size ), collection: target, file: fingerprint, offset: i } );
 				created += res.created;
-				res.errors.forEach( ( er ) => errors.push( sprintf( __( 'Row %1$s: %2$s', 'ashbi-testimonials' ), i + er.row + 2, er.message ) ) );
+				res.errors.forEach( ( er ) => errors.push( sprintf( /* translators: 1: spreadsheet row number, 2: error message */ __( 'Row %1$s: %2$s', 'ashbi-testimonials' ), i + er.row + 2, er.message ) ) );
 			} catch ( err ) {
-				result.textContent = sprintf( __( 'Import paused at row %1$s. Retry the same file and collection to resume. %2$s', 'ashbi-testimonials' ), i + 2, err.message );
+				result.textContent = sprintf( /* translators: 1: spreadsheet row number, 2: error message */ __( 'Import paused at row %1$s. Retry the same file and collection to resume. %2$s', 'ashbi-testimonials' ), i + 2, err.message );
 				submit.disabled = false;
 				load();
 				return;
 			}
 			const done = Math.min( records.length, i + size );
 			$( 'span', progress ).style.width = Math.round( ( done / records.length ) * 100 ) + '%';
-			result.textContent = sprintf( __( 'Imported %1$s of %2$s…', 'ashbi-testimonials' ), done.toLocaleString(), records.length.toLocaleString() );
+			result.textContent = sprintf( /* translators: 1: number of rows imported so far, 2: total number of rows */ __( 'Imported %1$s of %2$s…', 'ashbi-testimonials' ), done.toLocaleString(), records.length.toLocaleString() );
 		}
 
 		result.textContent =
-			sprintf( _n( 'Imported %s testimonial.', 'Imported %s testimonials.', created, 'ashbi-testimonials' ), created.toLocaleString() ) +
-			( errors.length ? ' ' + sprintf( _n( '%s row skipped:', '%s rows skipped:', errors.length, 'ashbi-testimonials' ), errors.length ) + ' ' + errors.slice( 0, 5 ).join( '; ' ) : '' );
+			sprintf( /* translators: %s: number of testimonials imported */ _n( 'Imported %s testimonial.', 'Imported %s testimonials.', created, 'ashbi-testimonials' ), created.toLocaleString() ) +
+			( errors.length ? ' ' + sprintf( /* translators: %s: number of skipped rows */ _n( '%s row skipped:', '%s rows skipped:', errors.length, 'ashbi-testimonials' ), errors.length ) + ' ' + errors.slice( 0, 5 ).join( '; ' ) : '' );
 		submit.disabled = false;
 		load();
 	} );

@@ -41,8 +41,9 @@
      ...(['slider', 'spotlight'].includes(effectiveLayout) ? ['summary'] : ['summary', 'load_more']).map(key => el(ToggleControl, { key, label: key === 'summary' ? __('Rating summary', 'ashbi-testimonials') : __('Load more reviews', 'ashbi-testimonials'), checked: a[key] === '1', onChange: value => setAttributes({ [key]: value ? '1' : '0' }) }))
     );
     if (kind === 'review-form') controls.push(
-     el(TextControl, { key: 'title', label: __('Form title', 'ashbi-testimonials'), value: a.title, onChange: set('title') }),
-     el(TextControl, { key: 'button', label: __('Button text', 'ashbi-testimonials'), value: a.button, onChange: set('button') })
+     // Unset text falls back to the translated defaults on the server, as the shortcode does.
+     el(TextControl, { key: 'title', label: __('Form title', 'ashbi-testimonials'), value: a.title ?? __('Leave a review', 'ashbi-testimonials'), onChange: set('title') }),
+     el(TextControl, { key: 'button', label: __('Button text', 'ashbi-testimonials'), value: a.button ?? __('Submit review', 'ashbi-testimonials'), onChange: set('button') })
     );
     if (kind !== 'review-form') controls.push(
      kind === 'testimonials' && el(SelectControl, { key: 'look', label: __('Look', 'ashbi-testimonials'), value: a.look || '', options: [{ label: __('Classic', 'ashbi-testimonials'), value: '' }, { label: __('Minimal', 'ashbi-testimonials'), value: 'minimal' }, { label: __('Editorial', 'ashbi-testimonials'), value: 'editorial' }, { label: __('Bold', 'ashbi-testimonials'), value: 'bold' }, { label: __('Glass', 'ashbi-testimonials'), value: 'glass' }], onChange: set('look'), help: __('Shape and depth only. Fonts come from your theme.', 'ashbi-testimonials') }),
