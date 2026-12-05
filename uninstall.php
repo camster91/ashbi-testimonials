@@ -22,6 +22,7 @@ $ashbte_cleanup_site = static function () {
 	}
 
 	delete_metadata( 'user', 0, '_ashbte_request_optout_' . get_current_blog_id(), '', true );
+	delete_metadata( 'user', 0, '_ashbte_qs_dismissed_' . get_current_blog_id(), '', true );
 	delete_post_meta_by_key( '_ashbte_review_form_collections' );
 
 	// Posts with their meta, revisions and term relationships.
@@ -45,7 +46,7 @@ $ashbte_cleanup_site = static function () {
 		// phpcs:enable
 	}
 
-	foreach ( array( 'ashbte_settings', 'ashbte_plugin_version', 'ashbte_cache_version', 'ashbte_design_presets', 'ashbte_legacy_migrated', 'ashbte_form_modes' ) as $ashbte_key ) {
+	foreach ( array( 'ashbte_settings', 'ashbte_plugin_version', 'ashbte_cache_version', 'ashbte_design_presets', 'ashbte_legacy_migrated', 'ashbte_form_modes', 'ashbte_quick_start' ) as $ashbte_key ) {
 		delete_option( $ashbte_key );
 	}
 

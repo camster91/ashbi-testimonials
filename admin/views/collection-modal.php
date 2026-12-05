@@ -33,7 +33,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<?php endforeach; ?>
 				</div>
 			</fieldset>
-			<div class="ashbte-field-row">
+			<div class="ashbte-field">
+				<label for="ashbte-c-accent"><?php esc_html_e( 'Accent colour', 'ashbi-testimonials' ); ?></label>
+				<span class="ashbte-color">
+					<input type="color" id="ashbte-c-accent" name="accent" value="<?php echo esc_attr( ashbte_settings()['accent'] ); ?>" />
+					<label class="ashbte-inline-check"><input type="checkbox" name="accent_default" checked /> <?php esc_html_e( 'Use site default', 'ashbi-testimonials' ); ?></label>
+				</span>
+			</div>
+			<details class="ashbte-advanced">
+				<summary><?php esc_html_e( 'Advanced', 'ashbi-testimonials' ); ?></summary>
 				<div class="ashbte-field">
 					<label for="ashbte-c-layout"><?php esc_html_e( 'Default layout', 'ashbi-testimonials' ); ?></label>
 					<select id="ashbte-c-layout" name="layout">
@@ -42,25 +50,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 						<?php endforeach; ?>
 					</select>
 				</div>
-				<div class="ashbte-field">
-					<label for="ashbte-c-accent"><?php esc_html_e( 'Accent colour', 'ashbi-testimonials' ); ?></label>
-					<span class="ashbte-color">
-						<input type="color" id="ashbte-c-accent" name="accent" value="<?php echo esc_attr( ashbte_settings()['accent'] ); ?>" />
-						<label class="ashbte-inline-check"><input type="checkbox" name="accent_default" checked /> <?php esc_html_e( 'Use site default', 'ashbi-testimonials' ); ?></label>
-					</span>
+				<fieldset class="ashbte-field">
+					<legend><?php esc_html_e( 'Custom review fields', 'ashbi-testimonials' ); ?></legend>
+					<p class="description"><?php esc_html_e( 'Add up to ten questions. Public answers appear beside approved reviews. Making a field private hides its previous answers.', 'ashbi-testimonials' ); ?></p>
+					<div data-ashbte-field-definitions></div>
+					<button type="button" class="button" data-ashbte-add-field><?php esc_html_e( 'Add field', 'ashbi-testimonials' ); ?></button>
+				</fieldset>
+				<div class="ashbte-field" data-ashbte-edit-only hidden>
+					<label for="ashbte-c-slug"><?php esc_html_e( 'Shortcode slug', 'ashbi-testimonials' ); ?></label>
+					<input type="text" id="ashbte-c-slug" name="slug" class="widefat" />
+					<p class="description"><?php esc_html_e( 'Changing this breaks shortcodes that use the old slug.', 'ashbi-testimonials' ); ?></p>
 				</div>
-			</div>
-			<fieldset class="ashbte-field">
-				<legend><?php esc_html_e( 'Custom review fields', 'ashbi-testimonials' ); ?></legend>
-				<p class="description"><?php esc_html_e( 'Add up to ten questions. Public answers appear beside approved reviews. Making a field private hides its previous answers.', 'ashbi-testimonials' ); ?></p>
-				<div data-ashbte-field-definitions></div>
-				<button type="button" class="button" data-ashbte-add-field><?php esc_html_e( 'Add field', 'ashbi-testimonials' ); ?></button>
-			</fieldset>
-			<div class="ashbte-field" data-ashbte-edit-only hidden>
-				<label for="ashbte-c-slug"><?php esc_html_e( 'Shortcode slug', 'ashbi-testimonials' ); ?></label>
-				<input type="text" id="ashbte-c-slug" name="slug" class="widefat" />
-				<p class="description"><?php esc_html_e( 'Changing this breaks shortcodes that use the old slug.', 'ashbi-testimonials' ); ?></p>
-			</div>
+			</details>
 		</div>
 		<footer class="ashbte-dialog__foot">
 			<button type="button" class="button-link ashbte-danger-link" data-ashbte-delete-collection data-ashbte-edit-only hidden><?php esc_html_e( 'Delete collection', 'ashbi-testimonials' ); ?></button>

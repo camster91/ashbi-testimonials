@@ -12,8 +12,16 @@ $id = $data->save( array( 'author' => 'Editor public review', 'content' => 'Publ
 $attrs = array( 'collection' => (string) $col['id'], 'layout' => 'list', 'summary' => '1', 'schema' => '0' );
 $html = render_block( array( 'blockName' => 'ashbte/testimonials', 'attrs' => $attrs, 'innerBlocks' => array(), 'innerHTML' => '', 'innerContent' => array() ) );
 $check( false !== strpos( $html, 'Editor public review' ) && false !== strpos( $html, 'ashbte-summary' ) && false === strpos( $html, 'SECRET-EDITOR' ), 'native block renders public review and summary without email' );
-$check( '' === ASHBTE_Editors::render( 'testimonials', array() ), 'unconfigured block never exposes all reviews by default' );
-$check( '' === ASHBTE_Editors::render( 'testimonials', array( 'product' => '  ' ) ), 'blank product scope does not expose all reviews' );
+// A new Testimonials block shows every approved review until a collection is chosen.
+$col_b = $data->save_collection( array( 'name' => 'Editor fixtures B' ) );
+$data->save( array( 'author' => 'Second collection review', 'content' => 'From B', 'rating' => 4, 'collections' => array( $col_b['id'] ) ) );
+$data->save( array( 'author' => 'Pending editor review', 'content' => 'Not yet', 'rating' => 5, 'status' => 'pending', 'collections' => array( $col['id'] ) ) );
+$all = ASHBTE_Editors::render( 'testimonials', array() );
+$check( false !== strpos( $all, 'Editor public review' ) && false !== strpos( $all, 'Second collection review' ), 'unconfigured block shows approved reviews from every collection' );
+$check( false === strpos( $all, 'Pending editor review' ) && false === strpos( $all, 'SECRET-EDITOR' ), 'unconfigured block never shows pending reviews or emails' );
+$blank = ASHBTE_Editors::render( 'testimonials', array( 'collection' => '', 'product' => '  ' ) );
+$check( false !== strpos( $blank, 'Second collection review' ), 'block defaults (blank collection and product) also show all approved reviews' );
+$check( '' === ASHBTE_Editors::render( 'rating', array() ), 'an unconfigured rating block still shows nothing' );
 $check( '' === ASHBTE_Editors::render( 'testimonials', array( 'product' => 'invalid' ) ), 'invalid product scope does not expose all reviews' );
 $check( '' === ASHBTE_Editors::render( 'review-form', array( 'product' => 'current' ) ), 'a product alone cannot configure a form' );
 $shortcodes = ASHBTE_Shortcode::instance();

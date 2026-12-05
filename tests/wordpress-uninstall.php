@@ -43,6 +43,9 @@ $seed = static function () use ( $admin, $cron_args, $keep_hook, &$pages ) {
 	// Reminder state, opt-out preference and the scheduled reminder itself.
 	update_option( ASHBTE_Requests::key( $cron_args[0], $admin ), array( 'state' => 'queued', 'user_id' => $admin ), false );
 	update_user_meta( $admin, '_ashbte_request_optout_' . get_current_blog_id(), (string) time() );
+	// Quick start state and the per-site notice dismissal.
+	update_option( 'ashbte_quick_start', array( 'collection' => $col['id'], 'form_page' => 0, 'wall_page' => 0 ) );
+	update_user_meta( $admin, '_ashbte_qs_dismissed_' . get_current_blog_id(), '1' );
 	wp_clear_scheduled_hook( ASHBTE_Requests::HOOK, $cron_args );
 	wp_schedule_single_event( time() + DAY_IN_SECONDS, ASHBTE_Requests::HOOK, $cron_args );
 
@@ -71,6 +74,7 @@ $state = static function () {
 		'options'   => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name LIKE 'ashbte\\_%' OR option_name LIKE '\\_transient\\_ashbte\\_%' OR option_name LIKE '\\_transient\\_timeout\\_ashbte\\_%'" ),
 		'requests'  => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name LIKE 'ashbte\\_request\\_%'" ),
 		'opt-outs'  => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->usermeta} WHERE meta_key = %s", '_ashbte_request_optout_' . $blog ) ),
+		'qs dismissals' => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->usermeta} WHERE meta_key = %s", '_ashbte_qs_dismissed_' . $blog ) ),
 	);
 };
 

@@ -32,11 +32,11 @@ try {
 	ASHBTE_Data::instance()->save( array( 'author' => 'Preset reviewer', 'rating' => 5, 'collections' => array( $col['id'] ) ) );
 	$html = ASHBTE_Editors::render( 'testimonials', array( 'collection' => (string) $col['id'], 'preset' => 'clean' ) );
 	$check( false !== strpos( $html, 'ashbte--grid' ) && false !== strpos( $html, '--ashbte-cols:2' ) && false !== strpos( $html, '#123456' ), 'native adapters use the saved design' );
-	$check( false === strpos( $html, 'data-ashbte-look' ), 'presets without a look keep the classic cards' );
+	$check( false !== strpos( $html, 'data-ashbte-look="minimal"' ), 'no look renders as Minimal' );
 	$look_html = ASHBTE_Editors::render( 'testimonials', array( 'collection' => (string) $col['id'], 'look' => 'bold' ) );
 	$check( false !== strpos( $look_html, 'data-ashbte-look="bold"' ), 'look attribute reaches the wrapper' );
 	$bad_look = ASHBTE_Editors::render( 'testimonials', array( 'collection' => (string) $col['id'], 'look' => 'neon"><script>' ) );
-	$check( false === strpos( $bad_look, 'data-ashbte-look' ) && false === strpos( $bad_look, '<script>' ), 'unknown looks are ignored' );
+	$check( false !== strpos( $bad_look, 'data-ashbte-look="minimal"' ) && false === strpos( $bad_look, '<script>' ), 'unknown looks fall back to Minimal' );
 	$with_look = array( 'version' => 1, 'presets' => array( 'glassy' => array( 'name' => 'Glassy', 'layout' => 'grid', 'columns' => '3', 'theme' => 'dark', 'look' => 'glass', 'accent' => '' ) ) );
 	$check( true === ASHBTE_Presets::import_json( wp_json_encode( $with_look ) ) && 'glass' === ASHBTE_Presets::all()['glassy']['look'], 'presets can save a look' );
 	$check( is_wp_error( ASHBTE_Presets::import_json( wp_json_encode( array( 'version' => 1, 'presets' => array( 'x' => array( 'name' => 'X', 'look' => 'neon' ) ) ) ) ) ), 'unknown looks in presets are rejected' );
@@ -52,7 +52,7 @@ try {
 	$_GET = $old_get;
 	$check( 1 === preg_match( '/<select name="look">(.*?)<\/select>/s', $view, $look_select ), 'the preset form has a look field' );
 	$check( 1 === preg_match( '/<option value="glass"\s+selected=([\'"])selected\1/', $look_select[1] ), 'editing a preset preselects its saved look' );
-	$check( false !== strpos( $look_select[1], '<option value=""' ), 'the look field offers the classic cards' );
+	$check( false === strpos( $look_select[1], '<option value=""' ), 'the look field no longer offers Classic' );
 	foreach ( ASHBTE_Shortcode::looks() as $look ) {
 		$check( false !== strpos( $look_select[1], 'value="' . $look . '"' ), 'the look field offers ' . $look );
 	}

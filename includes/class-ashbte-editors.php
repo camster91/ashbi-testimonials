@@ -55,7 +55,8 @@ class ASHBTE_Editors {
 	public static function render( $kind, array $attrs ) {
 		$attrs = array_map( static fn( $value ) => trim( (string) $value ), array_filter( $attrs, 'is_scalar' ) );
 		if ( 'review-form' === $kind && empty( $attrs['collection'] ) ) { return ''; }
-		if ( empty( $attrs['collection'] ) && empty( $attrs['product'] ) ) { return ''; }
+		// A new Testimonials block shows every approved review; rating and form still need a scope.
+		if ( 'testimonials' !== $kind && empty( $attrs['collection'] ) && empty( $attrs['product'] ) ) { return ''; }
 		if ( 'review-form' === $kind ) { return ASHBTE_Form::instance()->shortcode( $attrs ); }
 		if ( 'rating' === $kind ) { return ASHBTE_Shortcode::instance()->rating( $attrs ); }
 		return ASHBTE_Shortcode::instance()->testimonials( $attrs );

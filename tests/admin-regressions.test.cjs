@@ -61,3 +61,40 @@ test('multiple collections keep at most ten stored answers and preserve historic
   assert.equal(vm.runInContext('Object.keys(customSnapshots).length',ctx),10);
   assert.equal(vm.runInContext('customSnapshots.old.value',ctx),'Keep this');
 });
+
+test('no Classic look option remains in any look picker', () => {
+  const root = require('node:path').join(__dirname, '..');
+  for (const file of ['assets/js/blocks.js', 'admin/views/presets.php', 'admin/views/collection.php', 'includes/class-ashbte-elementor-widget.php']) {
+    const text = fs.readFileSync(require('node:path').join(root, file), 'utf8');
+    assert.doesNotMatch(text, /__\(\s*'Classic'/, `${file} still offers Classic`);
+  }
+  const readme = fs.readFileSync(require('node:path').join(root, 'readme.txt'), 'utf8');
+  assert.doesNotMatch(readme, /Five looks/, 'readme still lists five looks');
+});
+
+test('the Testimonials block offers All collections and renders without a choice', () => {
+  const blocks = fs.readFileSync(require('node:path').join(__dirname, '../assets/js/blocks.js'), 'utf8');
+  assert.match(blocks, /__\('All collections', 'ashbi-testimonials'\)/);
+  assert.match(blocks, /const hasSource = kind === 'testimonials' \|\|/);
+});
+
+test('collection form tucks layout, custom fields and slug under Advanced', () => {
+  const view = fs.readFileSync(require('node:path').join(__dirname, '../admin/views/collection-modal.php'), 'utf8');
+  const open = view.indexOf('<details class="ashbte-advanced"');
+  const close = view.indexOf('</details>', open);
+  assert.ok(open > 0 && close > open, 'an Advanced disclosure exists');
+  for (const marker of ['name="layout"', 'data-ashbte-field-definitions', 'name="slug"']) {
+    const at = view.indexOf(marker);
+    assert.ok(at > open && at < close, `${marker} sits inside Advanced`);
+  }
+  for (const marker of ['name="name"', 'name="type"', 'name="accent"']) {
+    const at = view.indexOf(marker);
+    assert.ok(at > 0 && at < open, `${marker} stays visible above Advanced`);
+  }
+  // Collection fields arrive keyed by field ID (an object), not as an array.
+  const fill = source.slice(source.indexOf("const advanced = $( '.ashbte-advanced', form );"), source.indexOf('title.textContent = editing'));
+  const advanced = { open: false };
+  const run = new Function('$', 'form', 'c', fill + '; return advanced.open;');
+  assert.equal(run(() => advanced, {}, { fields: { q1: { label: 'Extra' } } }), true, 'a collection with keyed custom fields opens Advanced');
+  assert.equal(run(() => advanced, {}, { fields: {} }), false, 'a collection without fields keeps Advanced closed');
+});

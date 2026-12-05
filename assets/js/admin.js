@@ -238,6 +238,11 @@
 			if ( radio ) {
 				radio.checked = true;
 			}
+			const advanced = $( '.ashbte-advanced', form );
+			if ( advanced ) {
+				// Collections with their own questions keep those questions in view.
+				advanced.open = Object.keys( c.fields || {} ).length > 0;
+			}
 			title.textContent = editing ? title.dataset.edit : title.dataset.new;
 			$$( '[data-ashbte-edit-only]', form ).forEach( ( el ) => ( el.hidden = ! editing ) );
 			rememberDialog( collectionDialog, form );
@@ -1042,7 +1047,7 @@
 			atts.theme = els.theme.value;
 		}
 		const look = ( $( 'input[name="look"]:checked', builder ) || {} ).value || '';
-		if ( look ) {
+		if ( look && 'minimal' !== look ) {
 			atts.look = look;
 		}
 		if ( parseInt( els.words.value, 10 ) > 0 ) {

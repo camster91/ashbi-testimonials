@@ -35,6 +35,7 @@ require_once ASHBTE_PLUGIN_DIR . 'includes/class-ashbte-editors.php';
 require_once ASHBTE_PLUGIN_DIR . 'includes/class-ashbte-presets.php';
 require_once ASHBTE_PLUGIN_DIR . 'includes/class-ashbte-privacy.php';
 require_once ASHBTE_PLUGIN_DIR . 'includes/class-ashbte-admin.php';
+require_once ASHBTE_PLUGIN_DIR . 'includes/class-ashbte-quick-start.php';
 require_once ASHBTE_PLUGIN_DIR . 'includes/class-ashbte-woocommerce.php';
 require_once ASHBTE_PLUGIN_DIR . 'includes/class-ashbte-purchase.php';
 require_once ASHBTE_PLUGIN_DIR . 'includes/class-ashbte-requests.php';
@@ -86,6 +87,7 @@ function ashbte_init() {
 
 	if ( is_admin() ) {
 		ASHBTE_Admin::instance();
+		ASHBTE_Quick_Start::instance();
 	}
 }
 add_action( 'plugins_loaded', 'ashbte_init' );
