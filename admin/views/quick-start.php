@@ -54,7 +54,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<?php endif; ?>
 			<div class="ashbte-qs__qrbox">
 				<canvas class="ashbte-qs__qr" width="0" height="0" role="img" aria-label="<?php esc_attr_e( 'QR code for the review link', 'ashbi-testimonials' ); ?>" data-ashbte-qr-url="<?php echo esc_attr( $ashbte_link ); ?>"></canvas>
-				<p><a class="button" href="#" download="leave-a-review-qr.png" data-ashbte-qr-download hidden><?php esc_html_e( 'Download QR code', 'ashbi-testimonials' ); ?></a></p>
+				<p><button type="button" class="button" data-ashbte-qr-download hidden><?php esc_html_e( 'Download QR code', 'ashbi-testimonials' ); ?></button></p>
 			</div>
 			<div class="ashbte-qs__actions">
 				<?php if ( $ashbte_drafts && current_user_can( 'publish_pages' ) ) : ?>

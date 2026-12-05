@@ -32,3 +32,9 @@ test('quick start screen escapes output and checks nonces', () => {
   assert.match(view, /wp_nonce_field\( 'ashbte_quick_start_publish' \)/);
   assert.doesNotMatch(view, /echo \$(?!ashbte_)/, 'no raw echo of unprefixed variables');
 });
+
+test('the QR PNG is only made when Download is clicked', () => {
+  const source = read('assets/js/quick-start.js');
+  assert.doesNotMatch(source, /toDataURL/);
+  assert.match(source, /addEventListener\('click', \(\) => \{\s*canvas\.toBlob/);
+});
