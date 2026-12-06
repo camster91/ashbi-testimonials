@@ -249,7 +249,9 @@ const fixture = JSON.parse(fs.readFileSync('browser-fixture.log','utf8').match(/
   const quickStart=new URL('/wp-admin/admin.php?page=ashbte-quick-start',fixture.admin).href;
   await qs.goto(quickStart,{waitUntil:'networkidle'});
   await qs.locator('#ashbte-qs-name').fill('Browser Co');
-  await Promise.all([qs.waitForURL(/page=ashbte-quick-start/),qs.locator('form[action$="admin-post.php"]').evaluate(form=>form.requestSubmit())]);
+  // Wait for the redirected GET itself: the URL already matches before the submit, so waitForURL would return at once.
+  await Promise.all([qs.waitForResponse(r=>r.request().isNavigationRequest()&&r.request().method()==='GET'&&r.url().includes('page=ashbte-quick-start')),qs.locator('form[action$="admin-post.php"]').evaluate(form=>form.requestSubmit())]);
+  await qs.waitForLoadState('domcontentloaded');
   await qs.goto(quickStart,{waitUntil:'networkidle'});
   await qs.waitForFunction(()=>{const s=document.querySelector('svg.ashbte-qs__qr path');return s&&s.getAttribute('d').length>100;},null,{timeout:10000,polling:250});
   assert.equal(await qs.locator('[data-ashbte-qr-download]').evaluate(b=>b.hidden),false,'QR code is drawn and can be downloaded');
