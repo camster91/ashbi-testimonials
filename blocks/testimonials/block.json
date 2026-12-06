@@ -17,6 +17,10 @@
       "type": "string",
       "default": ""
     },
+    "scope": {
+      "type": "string",
+      "default": ""
+    },
     "layout": {
       "type": "string",
       "default": "grid"

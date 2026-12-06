@@ -18,10 +18,11 @@
   wp.blocks.registerBlockType(block.name, {
    apiVersion: 3, title: block.title, description: block.description, category: 'widgets', icon: 'format-quote',
    attributes: block.attributes, supports: block.supports,
+   variations: block.name === 'ashbte/testimonials' ? [{ name: 'all', title: block.title, isDefault: true, attributes: { scope: 'all' }, scope: ['inserter'] }] : [],
    edit({ attributes: a, setAttributes }) {
     const kind = block.name.split('/')[1];
     const isForm = kind === 'review-form';
-    const hasSource = kind === 'testimonials' || a.collection || (!isForm && a.product);
+    const hasSource = a.collection || (!isForm && a.product) || (kind === 'testimonials' && a.scope === 'all');
     const set = key => value => setAttributes({ [key]: String(value) });
     const collections = ashbteBlocks.collections;
     const selectedCollection = collections.find(option => option.value === a.collection || option.slug === a.collection);
@@ -59,7 +60,8 @@
        ? __('Choose where new reviews should go. Submissions will wait for approval.', 'ashbi-testimonials')
        : __('Choose a collection or use reviews for the current page or product.', 'ashbi-testimonials') },
        collectionControl,
-       !isForm && el(Button, { variant: 'secondary', onClick: () => setAttributes({ product: 'current' }) }, __('Use current page or product', 'ashbi-testimonials')))
+       !isForm && el(Button, { variant: 'secondary', onClick: () => setAttributes({ product: 'current' }) }, __('Use current page or product', 'ashbi-testimonials')),
+      kind === 'testimonials' && el(Button, { variant: 'secondary', onClick: () => setAttributes({ scope: 'all' }) }, __('Show all collections', 'ashbi-testimonials')))
       : el(Disabled, null, el(ServerSideRender, { block: block.name, attributes: a, EmptyResponsePlaceholder: () => el(Placeholder, { label: block.title, instructions: __('No published reviews match this selection yet.', 'ashbi-testimonials') }) }))
     );
    },

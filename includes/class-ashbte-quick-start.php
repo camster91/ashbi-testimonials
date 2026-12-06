@@ -66,8 +66,9 @@ final class ASHBTE_Quick_Start {
 			wp_die( esc_html__( 'You do not have permission to set up reviews.', 'ashbi-testimonials' ) );
 		}
 		$ashbte_state = self::state();
-		$ashbte_form  = self::live_page( $ashbte_state['form_page'] );
-		$ashbte_wall  = self::live_page( $ashbte_state['wall_page'] );
+		$ashbte_ready = self::is_ready();
+		$ashbte_form  = $ashbte_ready ? self::live_page( $ashbte_state['form_page'] ) : 0;
+		$ashbte_wall  = $ashbte_ready ? self::live_page( $ashbte_state['wall_page'] ) : 0;
 		include ASHBTE_PLUGIN_DIR . 'admin/views/quick-start.php';
 	}
 
@@ -159,14 +160,19 @@ final class ASHBTE_Quick_Start {
 		$same      = $collection === $state['collection'];
 		$form_page = $same ? self::live_page( $state['form_page'] ) : 0;
 		$wall_page = $same ? self::live_page( $state['wall_page'] ) : 0;
+		// Page titles are visitor-facing, so use the site language, not the admin's profile language.
+		$switched = switch_to_locale( get_locale() );
 		if ( ! $form_page ) {
 			$form_page = self::create_page( __( 'Leave a review', 'ashbi-testimonials' ), 'review-form', 'ashbte_form', $collection );
 		}
+		if ( ! is_wp_error( $form_page ) && ! $wall_page ) {
+			$wall_page = self::create_page( __( 'Reviews', 'ashbi-testimonials' ), 'testimonials', 'ashbte_testimonials', $collection );
+		}
+		if ( $switched ) {
+			restore_previous_locale();
+		}
 		if ( is_wp_error( $form_page ) ) {
 			return $form_page;
-		}
-		if ( ! $wall_page ) {
-			$wall_page = self::create_page( __( 'Reviews', 'ashbi-testimonials' ), 'testimonials', 'ashbte_testimonials', $collection );
 		}
 		if ( is_wp_error( $wall_page ) ) {
 			return $wall_page;
@@ -242,6 +248,15 @@ final class ASHBTE_Quick_Start {
 			$name = trim( sanitize_text_field( (string) get_bloginfo( 'name' ) ) );
 		}
 		return '' === $name ? __( 'Testimonials', 'ashbi-testimonials' ) : $name;
+	}
+
+	/** True when the collection and both pages from the last run still exist. */
+	public static function is_ready() {
+		$state = self::state();
+		return $state['collection']
+			&& get_term( $state['collection'], ASHBTE_Data::TAXONOMY ) instanceof WP_Term
+			&& self::live_page( $state['form_page'] )
+			&& self::live_page( $state['wall_page'] );
 	}
 
 	/** A page ID that still exists and is not in the trash, else 0. */
