@@ -55,7 +55,9 @@ class ASHBTE_Editors {
 	public static function render( $kind, array $attrs ) {
 		$attrs = array_map( static fn( $value ) => trim( (string) $value ), array_filter( $attrs, 'is_scalar' ) );
 		if ( 'review-form' === $kind && empty( $attrs['collection'] ) ) { return ''; }
-		if ( empty( $attrs['collection'] ) && empty( $attrs['product'] ) ) { return ''; }
+		// Only blocks inserted as "All collections" show every review; older empty blocks stay hidden.
+		$all = 'testimonials' === $kind && 'all' === ( $attrs['scope'] ?? '' );
+		if ( ! $all && empty( $attrs['collection'] ) && empty( $attrs['product'] ) ) { return ''; }
 		if ( 'review-form' === $kind ) { return ASHBTE_Form::instance()->shortcode( $attrs ); }
 		if ( 'rating' === $kind ) { return ASHBTE_Shortcode::instance()->rating( $attrs ); }
 		return ASHBTE_Shortcode::instance()->testimonials( $attrs );

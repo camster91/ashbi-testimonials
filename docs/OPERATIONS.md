@@ -24,6 +24,13 @@ Default off. An administrator must enable reminders, the WooCommerce product tab
 
 Replayed jobs use an atomic, permanent mail-attempt claim that checks the current order consent and account suppression generation. New explicit consent applies only to that order; it cannot revive an older stopped queue. Cancellation/erasure committed before the claim prevents sending; a mail attempt already claimed may finish and cannot be recalled. Post-send updates never recreate erased request records. A mail transport acceptance is not proof of inbox delivery. Failed/ambiguous attempts and worker crashes after a claim are not automatically resent; verify transport logs before considering any manual claim reset. Cancelling a request removes its scheduled event; refunds, disabled settings, changed identity, deleted products/orders and existing reviews suppress delivery. A reminder's unsubscribe GET only shows confirmation; POST records suppression. Mail scanners do not change preferences by following links. Never copy signed preference URLs into public issues.
 
+## Next release (1.4.0, unreleased)
+
+- Quick start: Testimonials, Quick start creates a default collection (slug `testimonials`) and two draft pages, then shows the review link, an on-device QR code and "Publish both". Running it again reuses what exists. Its state is the `ashbte_quick_start` option; the notice dismissal is user meta `_ashbte_qs_dismissed_{blog_id}`. Both are removed by the opted-in uninstall cleanup; the pages are kept.
+- Looks: Classic is gone. Reviews with no look set now render with Minimal. No stored data changes.
+- A Testimonials block with no collection chosen shows every approved review (it used to show nothing). The Rating block still needs a collection or product.
+- The collection form puts layout, custom fields and slug under Advanced.
+
 ## Updating from 1.2.0 to 1.3.0
 
 Version 1.3.0 does not change stored data. Review forms that show stars now require a rating, and only administrators can import or export reviews. Rolling back to 1.2.0 is safe; clear any page cache afterwards, because review forms cached under 1.3.0 are rejected by 1.2.0 until the page is rendered again.

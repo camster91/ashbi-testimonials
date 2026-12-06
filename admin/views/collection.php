@@ -315,7 +315,6 @@ $ashbte_sources = array( 'Google', 'Trustpilot', 'G2', 'Capterra', 'Facebook', '
 						<div class="ashbte-look-picker">
 							<?php
 							$ashbte_looks = array(
-								''          => array( __( 'Classic', 'ashbi-testimonials' ), __( 'Soft cards', 'ashbi-testimonials' ) ),
 								'minimal'   => array( __( 'Minimal', 'ashbi-testimonials' ), __( 'Hairlines, no shadow', 'ashbi-testimonials' ) ),
 								'editorial' => array( __( 'Editorial', 'ashbi-testimonials' ), __( 'Big quotes, rules', 'ashbi-testimonials' ) ),
 								'bold'      => array( __( 'Bold', 'ashbi-testimonials' ), __( 'Accent cards', 'ashbi-testimonials' ) ),
@@ -323,7 +322,7 @@ $ashbte_sources = array( 'Google', 'Trustpilot', 'G2', 'Capterra', 'Facebook', '
 							);
 							foreach ( $ashbte_looks as $ashbte_key => $ashbte_look ) :
 								?>
-								<label class="ashbte-look-opt ashbte-look-opt--<?php echo esc_attr( $ashbte_key ? $ashbte_key : 'classic' ); ?>"><input type="radio" name="look" value="<?php echo esc_attr( $ashbte_key ); ?>" <?php checked( '', $ashbte_key ); ?> /><i aria-hidden="true"></i><strong><?php echo esc_html( $ashbte_look[0] ); ?></strong><span><?php echo esc_html( $ashbte_look[1] ); ?></span></label>
+								<label class="ashbte-look-opt ashbte-look-opt--<?php echo esc_attr( $ashbte_key ); ?>"><input type="radio" name="look" value="<?php echo esc_attr( $ashbte_key ); ?>" <?php checked( 'minimal', $ashbte_key ); ?> /><i aria-hidden="true"></i><strong><?php echo esc_html( $ashbte_look[0] ); ?></strong><span><?php echo esc_html( $ashbte_look[1] ); ?></span></label>
 							<?php endforeach; ?>
 						</div>
 					</fieldset>
