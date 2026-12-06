@@ -46,6 +46,9 @@ $check( false !== strpos( $wall->post_content, '<!-- wp:ashbte/testimonials {"co
 $check( get_option( 'ashbte_quick_start' ) === $made, 'state is stored' );
 $check( ! ASHBTE_Quick_Start::should_show_notice( $admin ), 'notice disappears once a collection exists' );
 
+$render = static function () { ob_start(); ASHBTE_Quick_Start::instance()->render_page(); return ob_get_clean(); };
+$check( ASHBTE_Quick_Start::is_ready() && false !== strpos( $render(), 'Publish both' ), 'a complete setup shows the done screen' );
+
 // Running again never duplicates.
 $again = ASHBTE_Quick_Start::run( 'Something else' );
 $check( $again === $made, 'second run returns the same IDs' );
@@ -53,12 +56,34 @@ $check( 1 === count( ASHBTE_Data::instance()->collections() ), 'second run makes
 
 // A deleted page is recreated; the rest is reused.
 wp_delete_post( $made['wall_page'], true );
+$check( ! ASHBTE_Quick_Start::is_ready() && false !== strpos( $render(), 'Create my pages' ), 'a deleted reviews page brings back the create button' );
 $repaired = ASHBTE_Quick_Start::run( 'Acme Co' );
 $check( $repaired['collection'] === $made['collection'] && $repaired['form_page'] === $made['form_page'], 'what still exists is reused' );
 $check( $repaired['wall_page'] && $repaired['wall_page'] !== $made['wall_page'] && 'draft' === get_post_status( $repaired['wall_page'] ), 'only the missing page is recreated' );
 wp_trash_post( $repaired['form_page'] );
 $untrashed = ASHBTE_Quick_Start::run( 'Acme Co' );
 $check( $untrashed['form_page'] !== $repaired['form_page'], 'a trashed page counts as missing' );
+
+// A deleted collection is not "ready" either: the screen offers setup again.
+wp_delete_term( $untrashed['collection'], ASHBTE_Data::TAXONOMY );
+$check( ! ASHBTE_Quick_Start::is_ready() && false !== strpos( $render(), 'Create my pages' ), 'a deleted collection brings back the create button' );
+
+// Pages are titled in the site's language even when the admin's profile language differs.
+delete_option( 'ashbte_quick_start' );
+$switched_to = array();
+$record = static function ( $locale ) use ( &$switched_to ) { $switched_to[] = $locale; };
+add_action( 'switch_locale', $record );
+update_user_meta( $admin, 'locale', 'de_DE' );
+require_once ABSPATH . 'wp-admin/includes/class-wp-screen.php';
+require_once ABSPATH . 'wp-admin/includes/screen.php';
+set_current_screen( 'dashboard' );
+$check( 'de_DE' === determine_locale(), 'fixture: the admin screen uses the profile language' );
+ASHBTE_Quick_Start::run( 'Locale Co' );
+remove_action( 'switch_locale', $record );
+delete_user_meta( $admin, 'locale' );
+$check( in_array( get_locale(), $switched_to, true ), 'page creation switches to the site language' );
+$check( 'de_DE' === determine_locale(), 'the admin language is restored afterwards' );
+$GLOBALS['current_screen'] = null;
 
 // An existing "testimonials" collection is reused instead of erroring.
 delete_option( 'ashbte_quick_start' );

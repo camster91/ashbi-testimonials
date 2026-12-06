@@ -75,7 +75,8 @@ test('no Classic look option remains in any look picker', () => {
 test('the Testimonials block offers All collections and renders without a choice', () => {
   const blocks = fs.readFileSync(require('node:path').join(__dirname, '../assets/js/blocks.js'), 'utf8');
   assert.match(blocks, /__\('All collections', 'ashbi-testimonials'\)/);
-  assert.match(blocks, /const hasSource = kind === 'testimonials' \|\|/);
+  assert.match(blocks, /isDefault: true, attributes: \{ scope: 'all' \}/, 'new Testimonials blocks are inserted as All collections');
+  assert.match(blocks, /kind === 'testimonials' && a\.scope === 'all'/, 'only All collections blocks render without a choice');
 });
 
 test('collection form tucks layout, custom fields and slug under Advanced', () => {

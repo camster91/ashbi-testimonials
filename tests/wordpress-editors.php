@@ -16,11 +16,14 @@ $check( false !== strpos( $html, 'Editor public review' ) && false !== strpos( $
 $col_b = $data->save_collection( array( 'name' => 'Editor fixtures B' ) );
 $data->save( array( 'author' => 'Second collection review', 'content' => 'From B', 'rating' => 4, 'collections' => array( $col_b['id'] ) ) );
 $data->save( array( 'author' => 'Pending editor review', 'content' => 'Not yet', 'rating' => 5, 'status' => 'pending', 'collections' => array( $col['id'] ) ) );
-$all = ASHBTE_Editors::render( 'testimonials', array() );
-$check( false !== strpos( $all, 'Editor public review' ) && false !== strpos( $all, 'Second collection review' ), 'unconfigured block shows approved reviews from every collection' );
-$check( false === strpos( $all, 'Pending editor review' ) && false === strpos( $all, 'SECRET-EDITOR' ), 'unconfigured block never shows pending reviews or emails' );
-$blank = ASHBTE_Editors::render( 'testimonials', array( 'collection' => '', 'product' => '  ' ) );
-$check( false !== strpos( $blank, 'Second collection review' ), 'block defaults (blank collection and product) also show all approved reviews' );
+// Only blocks inserted as "All collections" (scope=all) show everything; older empty placeholders stay hidden.
+$check( isset( $registry->get_registered( 'ashbte/testimonials' )->attributes['scope'] ), 'testimonials block has a scope attribute' );
+$check( '' === ASHBTE_Editors::render( 'testimonials', array() ), 'an existing unconfigured block still shows nothing after updating' );
+$check( '' === ASHBTE_Editors::render( 'testimonials', array( 'collection' => '', 'product' => '  ' ) ), 'blank product scope does not expose all reviews' );
+$all = ASHBTE_Editors::render( 'testimonials', array( 'scope' => 'all' ) );
+$check( false !== strpos( $all, 'Editor public review' ) && false !== strpos( $all, 'Second collection review' ), 'an All collections block shows approved reviews from every collection' );
+$check( false === strpos( $all, 'Pending editor review' ) && false === strpos( $all, 'SECRET-EDITOR' ), 'an All collections block never shows pending reviews or emails' );
+$check( '' === ASHBTE_Editors::render( 'testimonials', array( 'scope' => 'everything' ) ), 'unknown scope values show nothing' );
 $check( '' === ASHBTE_Editors::render( 'rating', array() ), 'an unconfigured rating block still shows nothing' );
 $check( '' === ASHBTE_Editors::render( 'testimonials', array( 'product' => 'invalid' ) ), 'invalid product scope does not expose all reviews' );
 $check( '' === ASHBTE_Editors::render( 'review-form', array( 'product' => 'current' ) ), 'a product alone cannot configure a form' );
