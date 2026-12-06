@@ -251,7 +251,7 @@ const fixture = JSON.parse(fs.readFileSync('browser-fixture.log','utf8').match(/
   await qs.locator('#ashbte-qs-name').fill('Browser Co');
   // Wait for the redirected GET itself: the URL already matches before the submit, so waitForURL would return at once.
   await Promise.all([qs.waitForResponse(r=>r.request().isNavigationRequest()&&r.request().method()==='GET'&&r.url().includes('page=ashbte-quick-start')),qs.locator('form[action$="admin-post.php"]').evaluate(form=>form.requestSubmit())]);
-  await qs.waitForLoadState('domcontentloaded');
+  await qs.waitForLoadState('networkidle');
   await qs.goto(quickStart,{waitUntil:'networkidle'});
   await qs.waitForFunction(()=>{const s=document.querySelector('svg.ashbte-qs__qr path');return s&&s.getAttribute('d').length>100;},null,{timeout:10000,polling:250});
   assert.equal(await qs.locator('[data-ashbte-qr-download]').evaluate(b=>b.hidden),false,'QR code is drawn and can be downloaded');
@@ -259,6 +259,7 @@ const fixture = JSON.parse(fs.readFileSync('browser-fixture.log','utf8').match(/
   assert.deepEqual(quickAxe.violations.map(v=>v.id),[],'quick start screen is accessible');
   try { await qs.screenshot({path:'browser-results/quick-start-1440.png',fullPage:true,timeout:10000}); } catch (shot) { console.log('Quick start screenshot skipped:',shot.message.split('\n')[0]); }
   await Promise.all([qs.waitForURL(/ashbte_qs_published=1/),qs.locator('input[name="action"][value="ashbte_quick_start_publish"]').evaluate(input=>input.form.requestSubmit())]);
+  await qs.waitForLoadState('networkidle'); // let core admin scripts settle before leaving the page
   const reviewLink=await qs.locator('#ashbte-qs-link').inputValue();
   await qs.goto(reviewLink,{waitUntil:'networkidle'});
   assert.equal(await qs.locator('.ashbte-form').count(),1,'the published link opens the review form');
