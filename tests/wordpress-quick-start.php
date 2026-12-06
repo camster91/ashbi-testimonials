@@ -80,9 +80,9 @@ set_current_screen( 'dashboard' );
 $check( 'de_DE' === determine_locale(), 'fixture: the admin screen uses the profile language' );
 ASHBTE_Quick_Start::run( 'Locale Co' );
 remove_action( 'switch_locale', $record );
-delete_user_meta( $admin, 'locale' );
 $check( in_array( get_locale(), $switched_to, true ), 'page creation switches to the site language' );
-$check( 'de_DE' === determine_locale(), 'the admin language is restored afterwards' );
+$check( ! is_locale_switched() && 'de_DE' === determine_locale(), 'the admin language is restored afterwards' );
+delete_user_meta( $admin, 'locale' );
 $GLOBALS['current_screen'] = null;
 
 // An existing "testimonials" collection is reused instead of erroring.
