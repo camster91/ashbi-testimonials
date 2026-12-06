@@ -10,7 +10,7 @@ const fixture = JSON.parse(fs.readFileSync('browser-fixture.log','utf8').match(/
  const errors=[];
  let expectedDiscard=false;
  const watch=target=>{
- target.on('pageerror',e=>errors.push(e.message));
+ target.on('pageerror',e=>{errors.push(e.message);console.log('Page error at',target.url(),'\n',e.stack||e.message);});
  target.on('dialog',async dialog=>{
    if(expectedDiscard && dialog.type()==='confirm' && dialog.message()==='Discard your unsaved changes?'){
     expectedDiscard=false;
