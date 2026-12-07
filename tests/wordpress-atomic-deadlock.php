@@ -101,6 +101,21 @@ try {
 		$check( '' === $printed && '' === $logged, "round $round: a deadlock on the lease was reported as a database error: " . trim( $printed . ' ' . $logged ) );
 		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name = %s", $key ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	}
+	// Only deadlocks are retried quietly: any other failure runs once and is still reported.
+	$tries = 0;
+	$count_all = static function ( $query ) use ( &$tries ) {
+		if ( false !== strpos( $query, 'ashbte_missing_table' ) ) {
+			++$tries;
+		}
+		return $query;
+	};
+	add_filter( 'query', $count_all );
+	ob_start();
+	$broken = ASHBTE_Atomic::query( "DELETE FROM {$wpdb->prefix}ashbte_missing_table WHERE 1 = 0" );
+	ob_end_clean();
+	remove_filter( 'query', $count_all );
+	$check( false === $broken && 1 === $tries, 'a non-deadlock error is not retried' );
+	$check( false !== strpos( (string) file_get_contents( $log ), 'ashbte_missing_table' ), 'a non-deadlock error is still logged' );
 } finally {
 	ini_set( 'error_log', false === $previous_log ? '' : $previous_log );
 	wp_delete_file( $log );
