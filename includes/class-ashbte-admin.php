@@ -197,8 +197,8 @@ class ASHBTE_Admin {
 
 		wp_enqueue_media();
 		wp_enqueue_style( 'ashbte-admin', ASHBTE_PLUGIN_URL . 'assets/css/admin.css', array(), ASHBTE_VERSION );
-		wp_enqueue_style( 'ashbte-frontend', ASHBTE_PLUGIN_URL . 'assets/css/frontend.css', array(), ASHBTE_VERSION );
 		ASHBTE_Render::instance()->register_assets();
+		wp_enqueue_style( 'ashbte-frontend' );
 		wp_enqueue_script( 'ashbte-frontend' );
 		wp_enqueue_script( 'ashbte-admin', ASHBTE_PLUGIN_URL . 'assets/js/admin.js', array( 'wp-i18n', 'ashbte-frontend' ), ASHBTE_VERSION, true );
 		wp_set_script_translations( 'ashbte-admin', 'ashbi-testimonials', ASHBTE_PLUGIN_DIR . 'languages' );

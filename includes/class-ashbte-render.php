@@ -74,7 +74,9 @@ class ASHBTE_Render {
 	}
 
 	public function register_assets() {
-		wp_register_style( 'ashbte-frontend', ASHBTE_PLUGIN_URL . 'assets/css/frontend.css', array(), ASHBTE_VERSION );
+		// The shared Ashbi UI kit supplies the four looks and the light/dark/auto themes.
+		wp_register_style( 'ashbte-ui', ASHBTE_PLUGIN_URL . 'assets/ashbi-ui/front.css', array(), ASHBTE_VERSION );
+		wp_register_style( 'ashbte-frontend', ASHBTE_PLUGIN_URL . 'assets/css/frontend.css', array( 'ashbte-ui' ), ASHBTE_VERSION );
 		wp_register_script( 'ashbte-frontend', ASHBTE_PLUGIN_URL . 'assets/js/frontend.js', array(), ASHBTE_VERSION, array( 'in_footer' => true, 'strategy' => 'defer' ) );
 		wp_localize_script(
 			'ashbte-frontend',
@@ -306,7 +308,7 @@ class ASHBTE_Render {
 	 */
 	public function layout( array $cards, array $layout ) {
 		$type    = $layout['layout'];
-		$classes = array( 'ashbte', 'ashbte--' . $type, 'ashbte--theme-' . $layout['theme'] );
+		$classes = array( 'ashbte', 'ashbte-ui', 'ashbte--' . $type, 'ashbte--theme-' . $layout['theme'] );
 		if ( '' !== $layout['class'] ) {
 			$classes[] = $layout['class'];
 		}
@@ -332,10 +334,11 @@ class ASHBTE_Render {
 
 		$look = isset( $layout['look'] ) && in_array( $layout['look'], ASHBTE_Shortcode::looks(), true ) ? $layout['look'] : '';
 		$html = sprintf(
-			'<section class="%s" style="%s" aria-label="%s"%s%s>',
+			'<section class="%s" style="%s" aria-label="%s" data-ashbte-theme="%s"%s%s>',
 			esc_attr( implode( ' ', $classes ) ),
 			esc_attr( $style ),
 			esc_attr( $layout['label'] ),
+			esc_attr( $layout['theme'] ),
 			'slider' === $type ? ' data-ashbte-slider' : '',
 			$look ? ' data-ashbte-look="' . esc_attr( $look ) . '"' : ''
 		);
