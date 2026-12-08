@@ -20,6 +20,22 @@ foreach ( ASHBTE_Data::layouts() as $layout => $label ) {
 foreach ( range( 1, 2 ) as $form ) {
 	$content .= serialize_block( array( 'blockName' => 'ashbte/review-form', 'attrs' => array( 'collection' => (string) $col['id'] ), 'innerBlocks' => array(), 'innerHTML' => '', 'innerContent' => array() ) );
 }
+// Every look in every theme, plus Bold with a light accent. Dark sits on a dark page; Auto does when the system is dark.
+$looks = '<!-- wp:html --><style>.ashbte-case{padding:16px}.ashbte-case--dark{background:#0f1218;color:#e5e7eb}@media (prefers-color-scheme: dark){.ashbte-case--auto{background:#0f1218;color:#e5e7eb}}</style><!-- /wp:html -->';
+$cases = array();
+foreach ( ASHBTE_Shortcode::looks() as $look ) {
+	foreach ( array( 'light', 'dark', 'auto' ) as $theme ) {
+		$cases[] = array( $look, $theme, '' );
+	}
+}
+$cases[] = array( 'bold', 'light', '#ffd400' );
+foreach ( $cases as $case ) {
+	list( $look, $theme, $accent ) = $case;
+	$name   = $look . '-' . $theme . ( $accent ? '-light-accent' : '' );
+	$looks .= sprintf( '<!-- wp:html --><div class="ashbte-case ashbte-case--%1$s" data-case="%2$s">[ashbte_testimonials collection="%3$d" layout="grid" limit="2" summary="1" schema="0" words="9" look="%4$s" theme="%1$s"%5$s]</div><!-- /wp:html -->', $theme, $name, $col['id'], $look, $accent ? ' accent="' . $accent . '"' : '' );
+}
+kses_remove_filters(); // Fictional CI page: keep the small <style> block above.
+$looks_page = wp_insert_post( array( 'post_type' => 'page', 'post_title' => 'Ashbi looks fixture', 'post_status' => 'publish', 'post_content' => $looks ) );
 $page = wp_insert_post( array( 'post_type' => 'page', 'post_title' => 'Ashbi review browser fixture', 'post_status' => 'publish', 'post_content' => $content ) );
 update_option( ASHBTE_SETTINGS_OPTION, array( 'notify_email' => '' ), false );
-fwrite( STDOUT, 'ASHBTE_BROWSER_FIXTURE=' . wp_json_encode( array( 'url' => get_permalink( $page ), 'login' => wp_login_url(), 'admin' => admin_url( 'admin.php?page=ashbi-testimonials&collection=' . $col['id'] ), 'username' => $admin->user_login ) ) . "\n" );
+fwrite( STDOUT, 'ASHBTE_BROWSER_FIXTURE=' . wp_json_encode( array( 'url' => get_permalink( $page ), 'looks' => get_permalink( $looks_page ), 'login' => wp_login_url(), 'admin' => admin_url( 'admin.php?page=ashbi-testimonials&collection=' . $col['id'] ), 'username' => $admin->user_login ) ) . "\n" );
