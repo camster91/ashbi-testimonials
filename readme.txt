@@ -69,6 +69,7 @@ Use WordPress Tools > Export Personal Data or Erase Personal Data with the email
 = 1.5.0 =
 * The four looks and the light, dark and auto themes now come from the shared Ashbi UI kit, the same one Ashbi Mega Menu uses, so the plugins match. Small visible changes: Minimal cards get a faint tint on dark, Glass borders are a little stronger, and Editorial's top spacing is 18px.
 * Bold is easier to read: the rating summary, secondary text and slider arrows now use the readable text colour on the accent. Auto on a dark system now keeps Bold and Glass the same as Dark.
+* The keyboard focus ring now uses the text colour, so it shows on every background, and sits inside buttons on the accent colour.
 * For theme developers: --ashbte-card-border is now a full border, for example "1px solid #ccc", as in the kit. If your theme set it to a colour, set --ashbte-line instead (or give the full border).
 
 = 1.4.0 =
