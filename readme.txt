@@ -72,6 +72,7 @@ Use WordPress Tools > Export Personal Data or Erase Personal Data with the email
 * A newly added Testimonials block shows all approved reviews until you choose a collection, and has a "Show all collections" button. Blocks already on your pages are not changed.
 * Four looks: Minimal, Editorial, Bold and Glass. Classic is gone, and reviews with no look set now use Minimal. No stored data changes.
 * The collection form is shorter: layout, custom fields and slug are under Advanced, which opens by itself when a collection has custom fields.
+* When many reviews are sent at the same moment, a rare database deadlock no longer stops one of them from saving: the plugin retries it.
 
 = 1.3.1 =
 * Upgrading from 1.1.x now only moves this plugin's own data. Settings or data from another plugin that also uses "abt" names are never renamed or deleted.
