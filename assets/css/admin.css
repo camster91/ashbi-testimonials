@@ -183,7 +183,7 @@ a.ashbte-stat:hover {border-color:var(--ashbte-blue)}
 .ashbte-row__actions {display:flex;gap:6px}
 .ashbte-mini-stars {color:#f5a524;letter-spacing:1px;font-size:14px}
 .ashbte-mini-stars span {color:#d7dce8}
-.ashbte-pill {display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:600}
+.ashbte-pill {display:inline-block;min-height:0;padding:2px 9px;border:0;border-radius:999px;font-size:11px;font-weight:600;line-height:1.6;cursor:default}
 .ashbte-pill--publish {background:#e7f6ee;color:var(--ashbte-ok)}
 .ashbte-pill--pending {background:#fff4e5;color:var(--ashbte-warn)}
 .ashbte-pill--draft,.ashbte-pill--trash {background:#edf0f7;color:var(--ashbte-muted)}

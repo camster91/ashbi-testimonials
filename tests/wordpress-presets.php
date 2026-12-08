@@ -35,6 +35,12 @@ try {
 	$check( false !== strpos( $html, 'data-ashbte-look="minimal"' ), 'no look renders as Minimal' );
 	$look_html = ASHBTE_Editors::render( 'testimonials', array( 'collection' => (string) $col['id'], 'look' => 'bold' ) );
 	$check( false !== strpos( $look_html, 'data-ashbte-look="bold"' ), 'look attribute reaches the wrapper' );
+	$check( 1 === preg_match( '/<section class="ashbte [^"]*\bashbte-ui\b[^"]*"[^>]*data-ashbte-theme="light"/', $look_html ), 'the wrapper carries the shared kit class and theme' );
+	$dark_html = ASHBTE_Editors::render( 'testimonials', array( 'collection' => (string) $col['id'], 'theme' => 'dark' ) );
+	$check( false !== strpos( $dark_html, 'data-ashbte-theme="dark"' ) && false !== strpos( $dark_html, 'ashbte--theme-dark' ), 'dark keeps its old class and gains the kit theme' );
+	ASHBTE_Render::instance()->register_assets();
+	$frontend_style = wp_styles()->registered['ashbte-frontend'] ?? null;
+	$check( wp_style_is( 'ashbte-ui', 'registered' ) && $frontend_style && in_array( 'ashbte-ui', $frontend_style->deps, true ), 'the kit stylesheet loads before the front-end stylesheet' );
 	$bad_look = ASHBTE_Editors::render( 'testimonials', array( 'collection' => (string) $col['id'], 'look' => 'neon"><script>' ) );
 	$check( false !== strpos( $bad_look, 'data-ashbte-look="minimal"' ) && false === strpos( $bad_look, '<script>' ), 'unknown looks fall back to Minimal' );
 	$with_look = array( 'version' => 1, 'presets' => array( 'glassy' => array( 'name' => 'Glassy', 'layout' => 'grid', 'columns' => '3', 'theme' => 'dark', 'look' => 'glass', 'accent' => '' ) ) );

@@ -1,6 +1,9 @@
 /**
  * Ashbi Testimonials — frontend.
+ * The four looks (Minimal, Editorial, Bold, Glass) and the light/dark/auto themes
+ * come from the shared Ashbi UI kit (assets/ashbi-ui/front.css), loaded first.
  * Override any variable on .ashbte from your theme, e.g. .ashbte { --ashbte-radius: 0; }
+ * --ashbte-card-border is a full border (e.g. "1px solid #ccc"); --ashbte-line is the line colour.
  */
 
 .ashbte {
@@ -12,11 +15,9 @@
 	--ashbte-text: #1f2937;
 	--ashbte-muted: #6b7280;
 	--ashbte-verified: #087442;
-	--ashbte-card-bg: #ffffff;
-	--ashbte-card-border: #e6e9f0;
+	--ashbte-line: #e6e9f0;
 	--ashbte-control-border: #788495;
-	--ashbte-card-shadow: 0 1px 2px rgba(17, 24, 39, .04), 0 6px 20px rgba(17, 24, 39, .05);
-	--ashbte-radius: 14px;
+	--ashbte-accent-ink: var(--ashbte-action-text);
 	--ashbte-gap: 20px;
 	--ashbte-pad: clamp(16px, 3vw, 24px);
 	--ashbte-cols: 3;
@@ -27,6 +28,26 @@
 	margin-block: 1.5em;
 }
 .ashbte:not(.ashbte-inline-rating) { container-type: inline-size; }
+/* Panels outside a look (the review form, a standalone summary) keep their own card style.
+ * Zero specificity, and never on a look wrapper, so they cannot override the kit. */
+:where(.ashbte:not(.ashbte-ui)) {
+	--ashbte-card-bg: #ffffff;
+	--ashbte-card-border: 1px solid var(--ashbte-line);
+	--ashbte-card-shadow: 0 1px 2px rgba(17, 24, 39, .04), 0 6px 20px rgba(17, 24, 39, .05);
+	--ashbte-radius: 14px;
+	--ashbte-card-radius: var(--ashbte-radius);
+	--ashbte-card-pad: var(--ashbte-pad);
+}
+:where(.ashbte--theme-dark:not(.ashbte-ui)) {
+	--ashbte-card-bg: #161b26;
+	--ashbte-card-shadow: none;
+}
+@media (prefers-color-scheme: dark) {
+	:where(.ashbte--theme-auto:not(.ashbte-ui)) {
+		--ashbte-card-bg: #161b26;
+		--ashbte-card-shadow: none;
+	}
+}
 .ashbte *,
 .ashbte *::before,
 .ashbte *::after {
@@ -36,10 +57,8 @@
 	--ashbte-text: #e5e7eb;
 	--ashbte-muted: #9ca3af;
 	--ashbte-verified: #7be0aa;
-	--ashbte-card-bg: #161b26;
-	--ashbte-card-border: #2a3142;
+	--ashbte-line: #2a3142;
 	--ashbte-control-border: #788495;
-	--ashbte-card-shadow: none;
 	--ashbte-star-empty: #3a4255;
 	--ashbte-star-choice: #f5a524;
 }
@@ -48,9 +67,7 @@
 		--ashbte-text: #e5e7eb;
 		--ashbte-muted: #9ca3af;
 		--ashbte-verified: #7be0aa;
-		--ashbte-card-bg: #161b26;
-		--ashbte-card-border: #2a3142;
-		--ashbte-card-shadow: none;
+		--ashbte-line: #2a3142;
 		--ashbte-star-empty: #3a4255;
 		--ashbte-star-choice: #f5a524;
 	}
@@ -59,6 +76,7 @@
 /* ---- Stars ---- */
 .ashbte-stars {
 	position: relative;
+	letter-spacing: normal;
 	display: inline-block;
 	width: max-content;
 	align-self: flex-start;
@@ -96,10 +114,10 @@
 	flex-direction: column;
 	gap: 12px;
 	margin: 0;
-	padding: var(--ashbte-pad);
+	padding: var(--ashbte-card-pad);
 	background: var(--ashbte-card-bg);
-	border: 1px solid var(--ashbte-card-border);
-	border-radius: var(--ashbte-radius);
+	border: var(--ashbte-card-border);
+	border-radius: var(--ashbte-card-radius);
 	box-shadow: var(--ashbte-card-shadow);
 	break-inside: avoid;
 	height: 100%;
@@ -107,7 +125,7 @@
 	overflow-wrap: anywhere;
 }
 .ashbte-card--featured {
-	border-color: color-mix(in srgb, var(--ashbte-accent) 45%, var(--ashbte-card-border));
+	border-color: color-mix(in srgb, var(--ashbte-accent) 45%, var(--ashbte-line));
 	box-shadow: 0 0 0 1px color-mix(in srgb, var(--ashbte-accent) 30%, transparent), var(--ashbte-card-shadow);
 }
 .ashbte-card__headline {
@@ -122,7 +140,7 @@
 	margin: 0;
 	padding: 0;
 	border: 0;
-	font-size: 1em;
+	font-size: var(--ashbte-quote-size, 1em);
 	font-style: normal;
 	quotes: none;
 	color: var(--ashbte-text);
@@ -297,10 +315,10 @@
 	align-items: center;
 	gap: 18px 40px;
 	margin-bottom: var(--ashbte-gap);
-	padding: var(--ashbte-pad);
+	padding: var(--ashbte-card-pad);
 	background: var(--ashbte-card-bg);
-	border: 1px solid var(--ashbte-card-border);
-	border-radius: var(--ashbte-radius);
+	border: var(--ashbte-card-border);
+	border-radius: var(--ashbte-card-radius);
 }
 .ashbte-summary__score {
 	display: grid;
@@ -379,10 +397,10 @@
 /* ---- Form ---- */
 .ashbte-form-wrap { max-width: 640px; }
 .ashbte-form {
-	padding: var(--ashbte-pad);
+	padding: var(--ashbte-card-pad);
 	background: var(--ashbte-card-bg);
-	border: 1px solid var(--ashbte-card-border);
-	border-radius: var(--ashbte-radius);
+	border: var(--ashbte-card-border);
+	border-radius: var(--ashbte-card-radius);
 }
 .ashbte-form__title { margin: 0 0 14px; font-size: 1.25em; }
 .ashbte-form p { margin: 0 0 14px; }
@@ -505,64 +523,38 @@
 
 .ashbte-card__purchase { font-size:.85em; font-weight:600; margin-block:.75em; }
 
-/* ---- Looks: the shared Ashbi presets (look="minimal|editorial|bold|glass") ----
- * Shape and depth only. Fonts come from the theme; no look set keeps the
- * original card style.
+/* ---- Looks ----
+ * The kit sets each look's card surface, border, radius, shadow and padding, and the
+ * dark/auto themes. These are the Testimonials-only parts it cannot know about.
  */
-.ashbte[data-ashbte-look="minimal"] {
-	--ashbte-card-bg: transparent;
-	--ashbte-card-border: color-mix(in srgb, currentColor 14%, transparent);
-	--ashbte-card-shadow: none;
-	--ashbte-radius: 12px;
-}
-.ashbte[data-ashbte-look="editorial"] {
-	--ashbte-card-bg: transparent;
-	--ashbte-card-border: transparent;
-	--ashbte-card-shadow: none;
-	--ashbte-radius: 0;
-}
 .ashbte[data-ashbte-look="editorial"] .ashbte-card {
+	/* The card rule's border shorthand would otherwise clear the kit's top rule. */
 	border-top: 2px solid var(--ashbte-accent);
-	padding-inline: 0;
-	padding-block-end: 0;
 }
-.ashbte[data-ashbte-look="editorial"] .ashbte-card__quote {
-	font-size: 1.2em;
-	line-height: 1.45;
-}
-.ashbte[data-ashbte-look="bold"] {
-	--ashbte-card-bg: var(--ashbte-accent);
-	--ashbte-card-border: transparent;
-	--ashbte-card-shadow: none;
-	--ashbte-radius: 18px;
-}
-.ashbte[data-ashbte-look="bold"] .ashbte-card {
+.ashbte[data-ashbte-look="editorial"] .ashbte-card__quote { line-height: 1.45; }
+.ashbte[data-ashbte-look="bold"] :is(.ashbte-card, .ashbte-summary) {
 	--ashbte-text: var(--ashbte-action-text);
-	--ashbte-muted: color-mix(in srgb, var(--ashbte-action-text) 78%, transparent);
+	--ashbte-muted: var(--ashbte-action-text);
 	--ashbte-verified: var(--ashbte-action-text);
 	--ashbte-star: var(--ashbte-action-text);
 	--ashbte-star-empty: color-mix(in srgb, var(--ashbte-action-text) 35%, transparent);
 	color: var(--ashbte-action-text);
 }
-.ashbte[data-ashbte-look="bold"] .ashbte-card a {
+.ashbte[data-ashbte-look="bold"] :is(.ashbte-card, .ashbte-summary) a {
 	color: inherit;
 }
-.ashbte[data-ashbte-look="glass"] {
-	--ashbte-card-bg: color-mix(in srgb, Canvas 78%, transparent);
-	--ashbte-card-border: color-mix(in srgb, Canvas 92%, transparent);
-	--ashbte-card-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 10px 30px rgb(0 0 0 / .08);
-	--ashbte-radius: 18px;
-}
-.ashbte--theme-dark[data-ashbte-look="glass"] {
-	--ashbte-card-bg: rgb(255 255 255 / .07);
-	--ashbte-card-border: rgb(255 255 255 / .14);
-	--ashbte-card-shadow: 0 10px 30px rgb(0 0 0 / .3);
-}
+/* The slider arrows sit on the accent too (they use the card background). */
+.ashbte[data-ashbte-look="bold"] .ashbte-slider__nav button { color: var(--ashbte-action-text); }
+/* Spotlight's roomy padding would otherwise undo Editorial's flush sides and bottom. */
+.ashbte[data-ashbte-look="editorial"].ashbte--spotlight .ashbte-card { padding-inline: 0; padding-block-end: 0; }
+/* Auto on a dark system: the kit 1.0.0 handles these per look only for Dark, so match it here. */
 @media (prefers-color-scheme: dark) {
-	.ashbte--theme-auto[data-ashbte-look="glass"] {
-		--ashbte-card-bg: rgb(255 255 255 / .07);
-		--ashbte-card-border: rgb(255 255 255 / .14);
-		--ashbte-card-shadow: 0 10px 30px rgb(0 0 0 / .3);
+	.ashbte-ui[data-ashbte-theme="auto"][data-ashbte-look="bold"] { --ashbte-card-bg: var(--ashbte-accent); }
+	.ashbte-ui[data-ashbte-theme="auto"][data-ashbte-look="editorial"] { --ashbte-card-bg: transparent; }
+	.ashbte-ui[data-ashbte-theme="auto"][data-ashbte-look="glass"] {
+		--ashbte-card-bg: rgb(255 255 255 / 0.07);
+		--ashbte-card-border: 1px solid rgb(255 255 255 / 0.14);
+		--ashbte-card-shadow: 0 10px 30px rgb(0 0 0 / 0.3);
 	}
 }
 @media (forced-colors: active) {

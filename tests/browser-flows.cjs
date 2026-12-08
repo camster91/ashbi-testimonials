@@ -274,6 +274,25 @@ const fixture = JSON.parse(fs.readFileSync('browser-fixture.log','utf8').match(/
   const body=await page.locator('.ashbte').allTextContents();
   assert.ok(body.join(' ').includes('Manager project') && !body.join(' ').includes('Manager private note'));
   await page.locator('.ashbte--grid').first().screenshot({path:'browser-results/showcase-grid.png'});
+  // Every look in every theme from the shared kit: readable (axe) with the system in light and in dark mode.
+  for(const scheme of ['light','dark']) {
+   const looks=await browser.newContext({viewport:{width:1280,height:900},colorScheme:scheme});
+   const lp=await looks.newPage(); watch(lp);
+   await lp.goto(fixture.looks,{waitUntil:'networkidle'});
+   const cases=await lp.locator('[data-case]').evaluateAll(nodes=>nodes.map(n=>n.dataset.case));
+   assert.equal(cases.length,15,'4 looks x 3 themes + Bold with a light accent (light and dark) + Bold slider');
+   if(await lp.locator('[data-case="bold-light-slider"] .ashbte-slider__nav').count()) await lp.waitForSelector('[data-case="bold-light-slider"] .ashbte-slider__nav:not([hidden])');
+   for(const name of cases) {
+    const scope=`[data-case="${name}"]`;
+    assert.equal(await lp.locator(scope+' .ashbte.ashbte-ui[data-ashbte-look][data-ashbte-theme]').count(),1,name+' renders the kit wrapper');
+    const result=await new AxeBuilder({page:lp}).include(scope+' .ashbte').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
+    assert.deepEqual(result.violations.map(v=>({case:name,scheme,id:v.id,nodes:v.nodes.map(n=>n.target)})),[],name+' in '+scheme+' mode');
+    if(scheme==='light'||name.includes('auto')) await lp.locator(scope).screenshot({path:`browser-results/looks-${name}${scheme==='dark'?'-system-dark':''}.png`});
+   }
+   const kitFirst=await lp.evaluate(()=>{const s=[...document.querySelectorAll('link[rel=stylesheet]')].map(l=>l.id);return s.indexOf('ashbte-ui-css')>-1&&s.indexOf('ashbte-ui-css')<s.indexOf('ashbte-frontend-css');});
+   assert.ok(kitFirst,'the kit stylesheet loads before the Testimonials stylesheet');
+   await looks.close();
+  }
   const rtl=await context.newPage();
   await rtl.addInitScript(()=>document.addEventListener('DOMContentLoaded',()=>document.querySelectorAll('.ashbte').forEach(root=>root.dir='rtl')));
   for(const width of [375,1440]) {

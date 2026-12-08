@@ -21,7 +21,7 @@ if [[ -n "$bad$outside" ]]; then
   printf '%s\n' "$bad" "$outside" | sed '/^$/d' | sort -u | sed 's/^/  /' >&2
   exit 1
 fi
-for required in ashbi-testimonials.php assets/js/quick-start.js assets/js/vendor/qrcode.js admin/views/quick-start.php includes/class-ashbte-quick-start.php; do
+for required in ashbi-testimonials.php assets/ashbi-ui/front.css assets/js/quick-start.js assets/js/vendor/qrcode.js admin/views/quick-start.php includes/class-ashbte-quick-start.php; do
   grep -qx "ashbi-testimonials/$required" <<<"$entries" || { echo "Package is missing ashbi-testimonials/$required" >&2; exit 1; }
 done
 echo "OK: $(wc -l <<<"$entries" | tr -d ' ') entries in $zip_file, no dotfiles, tests, docs, tasks, scripts or source maps"

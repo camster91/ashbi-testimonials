@@ -66,6 +66,11 @@ Use WordPress Tools > Export Personal Data or Erase Personal Data with the email
 
 == Changelog ==
 
+= 1.5.0 =
+* The four looks and the light, dark and auto themes now come from the shared Ashbi UI kit, the same one Ashbi Mega Menu uses, so the plugins match. Small visible changes: Minimal cards get a faint tint on dark, Glass borders are a little stronger, and Editorial's top spacing is 18px.
+* Bold is easier to read: the rating summary, secondary text and slider arrows now use the readable text colour on the accent. Auto on a dark system now keeps Bold and Glass the same as Dark.
+* For theme developers: --ashbte-card-border is now a full border, for example "1px solid #ccc", as in the kit. If your theme set it to a colour, set --ashbte-line instead (or give the full border).
+
 = 1.4.0 =
 * New Quick start: enter your business name and the plugin makes a "Leave a review" page and a "Reviews" page as drafts, then shows the review link, a QR code you can download, and a button to publish both pages. Open it from the admin notice or Testimonials, Quick start. Running it again reuses what it already made.
 * The QR code is drawn in your browser by the bundled qrcode-generator library (MIT licence). No network requests.
@@ -126,6 +131,9 @@ Use WordPress Tools > Export Personal Data or Erase Personal Data with the email
 * First release.
 
 == Upgrade Notice ==
+
+= 1.5.0 =
+Looks now come from the shared Ashbi UI kit. Theme developers: --ashbte-card-border is now a full border; use --ashbte-line for the line colour.
 
 = 1.4.0 =
 Adds a Quick start that sets up review pages and a QR code in a few clicks. Reviews with no look set now use the Minimal look.
