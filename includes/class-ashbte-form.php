@@ -258,7 +258,7 @@ class ASHBTE_Form {
 	/** Remove only our own lease, including when another worker has replaced an expired lease. */
 	private function release( $key, $owner ) {
 		global $wpdb;
-		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value = %s", $key, $owner ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Atomic compare-and-delete for a cross-worker lease.
+		ASHBTE_Atomic::query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value = %s", $key, $owner ) ); // Atomic compare-and-delete for a cross-worker lease.
 		wp_cache_delete( $key, 'options' );
 		wp_cache_delete( 'notoptions', 'options' );
 	}
