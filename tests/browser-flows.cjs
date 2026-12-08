@@ -280,7 +280,8 @@ const fixture = JSON.parse(fs.readFileSync('browser-fixture.log','utf8').match(/
    const lp=await looks.newPage(); watch(lp);
    await lp.goto(fixture.looks,{waitUntil:'networkidle'});
    const cases=await lp.locator('[data-case]').evaluateAll(nodes=>nodes.map(n=>n.dataset.case));
-   assert.equal(cases.length,13,'4 looks x 3 themes + Bold with a light accent');
+   assert.equal(cases.length,15,'4 looks x 3 themes + Bold with a light accent (light and dark) + Bold slider');
+   if(await lp.locator('[data-case="bold-light-slider"] .ashbte-slider__nav').count()) await lp.waitForSelector('[data-case="bold-light-slider"] .ashbte-slider__nav:not([hidden])');
    for(const name of cases) {
     const scope=`[data-case="${name}"]`;
     assert.equal(await lp.locator(scope+' .ashbte.ashbte-ui[data-ashbte-look][data-ashbte-theme]').count(),1,name+' renders the kit wrapper');

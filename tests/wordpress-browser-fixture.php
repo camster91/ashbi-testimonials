@@ -28,11 +28,14 @@ foreach ( ASHBTE_Shortcode::looks() as $look ) {
 		$cases[] = array( $look, $theme, '' );
 	}
 }
-$cases[] = array( 'bold', 'light', '#ffd400' );
+$cases[] = array( 'bold', 'light', '#ffd400', 'grid' );
+$cases[] = array( 'bold', 'dark', '#ffd400', 'grid' );
+$cases[] = array( 'bold', 'light', '', 'slider' );
 foreach ( $cases as $case ) {
 	list( $look, $theme, $accent ) = $case;
-	$name   = $look . '-' . $theme . ( $accent ? '-light-accent' : '' );
-	$looks .= sprintf( '<!-- wp:html --><div class="ashbte-case ashbte-case--%1$s" data-case="%2$s">[ashbte_testimonials collection="%3$d" layout="grid" limit="2" summary="1" schema="0" words="9" look="%4$s" theme="%1$s"%5$s]</div><!-- /wp:html -->', $theme, $name, $col['id'], $look, $accent ? ' accent="' . $accent . '"' : '' );
+	$layout = $case[3] ?? 'grid';
+	$name   = $look . '-' . $theme . ( $accent ? '-light-accent' : '' ) . ( 'grid' === $layout ? '' : '-' . $layout );
+	$looks .= sprintf( '<!-- wp:html --><div class="ashbte-case ashbte-case--%1$s" data-case="%2$s">[ashbte_testimonials collection="%3$d" layout="%6$s" limit="%7$d" summary="1" schema="0" words="9" look="%4$s" theme="%1$s"%5$s]</div><!-- /wp:html -->', $theme, $name, $col['id'], $look, $accent ? ' accent="' . $accent . '"' : '', $layout, 'slider' === $layout ? 8 : 2 );
 }
 kses_remove_filters(); // Fictional CI page: keep the small <style> block above.
 $looks_page = wp_insert_post( array( 'post_type' => 'page', 'post_title' => 'Ashbi looks fixture', 'post_status' => 'publish', 'post_content' => $looks ) );

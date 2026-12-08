@@ -69,3 +69,24 @@ test('Auto on a dark system keeps each look like Dark does (the kit only covers 
  assert.match(media,/\.ashbte-ui\[data-ashbte-theme="auto"\]\[data-ashbte-look="editorial"\]\s*\{\s*--ashbte-card-bg:\s*transparent/);
  assert.match(media,/\.ashbte-ui\[data-ashbte-theme="auto"\]\[data-ashbte-look="glass"\]\s*\{[^}]*--ashbte-card-bg:\s*rgb\(255 255 255 \/ 0\.07\)/);
 });
+
+test('admin status pills are not restyled as buttons by the kit pill rule',()=>{
+ const admin=read('assets/css/admin.css');
+ const i=admin.indexOf('\n.ashbte-pill {');assert.ok(i>=0);
+ const block=admin.slice(i,admin.indexOf('}',i));
+ assert.match(block,/min-height:\s*0/);assert.match(block,/cursor:\s*default/);assert.match(block,/line-height:/);
+});
+
+test('Bold slider arrows use the readable ink on the accent',()=>{
+ assert.match(css,/\.ashbte\[data-ashbte-look="bold"\] \.ashbte-slider__nav button\s*\{[^}]*color:\s*var\(--ashbte-action-text\)/);
+});
+
+test('Spotlight keeps Editorial flush at the sides and bottom',()=>{
+ assert.match(css,/\.ashbte\[data-ashbte-look="editorial"\]\.ashbte--spotlight \.ashbte-card\s*\{[^}]*padding-inline:\s*0;[^}]*padding-block-end:\s*0/);
+});
+
+test('the changelog tells theme developers about the border token change',()=>{
+ const readme=read('readme.txt');
+ const log=readme.slice(readme.indexOf('== Changelog =='));
+ assert.match(log.slice(0,log.indexOf('= 1.4.0 =')),/--ashbte-card-border[\s\S]*--ashbte-line/);
+});
