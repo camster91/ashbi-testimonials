@@ -4,7 +4,7 @@ Tags: testimonials, reviews, product reviews, star rating, shortcode
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.3.1
+Stable tag: 1.4.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -66,6 +66,13 @@ Use WordPress Tools > Export Personal Data or Erase Personal Data with the email
 
 == Changelog ==
 
+= 1.4.0 =
+* New Quick start: enter your business name and the plugin makes a "Leave a review" page and a "Reviews" page as drafts, then shows the review link, a QR code you can download, and a button to publish both pages. Open it from the admin notice or Testimonials, Quick start. Running it again reuses what it already made.
+* The QR code is drawn in your browser by the bundled qrcode-generator library (MIT licence). No network requests.
+* A newly added Testimonials block shows all approved reviews until you choose a collection, and has a "Show all collections" button. Blocks already on your pages are not changed.
+* Four looks: Minimal, Editorial, Bold and Glass. Classic is gone, and reviews with no look set now use Minimal. No stored data changes.
+* The collection form is shorter: layout, custom fields and slug are under Advanced, which opens by itself when a collection has custom fields.
+
 = 1.3.1 =
 * Upgrading from 1.1.x now only moves this plugin's own data. Settings or data from another plugin that also uses "abt" names are never renamed or deleted.
 * Declares compatibility with WooCommerce High-Performance Order Storage.
@@ -118,6 +125,9 @@ Use WordPress Tools > Export Personal Data or Erase Personal Data with the email
 * First release.
 
 == Upgrade Notice ==
+
+= 1.4.0 =
+Adds a Quick start that sets up review pages and a QR code in a few clicks. Reviews with no look set now use the Minimal look.
 
 = 1.3.1 =
 Safer upgrades from 1.1.x, WooCommerce order storage compatibility, and privacy, settings and translation fixes.
