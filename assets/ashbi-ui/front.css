@@ -1,5 +1,5 @@
 /*!
- * Ashbi UI kit: front end (1.0.0)
+ * Ashbi UI kit: front end (1.0.1)
  * Shared look for every free Ashbi plugin. Built for one plugin with the
  * "ashbte" prefix, so two Ashbi plugins on one site never clash.
  *
@@ -21,7 +21,8 @@
 	--ashbte-surface: color-mix(in srgb, currentColor 4%, transparent);
 	--ashbte-border: color-mix(in srgb, currentColor 14%, transparent);
 	--ashbte-muted: color-mix(in srgb, currentColor 68%, transparent);
-	--ashbte-focus: #ffb568;
+	/* The text colour always contrasts with what is behind it. */
+	--ashbte-focus: currentColor;
 	--ashbte-card-bg: transparent;
 	--ashbte-card-ink: inherit;
 	--ashbte-card-border: 1px solid var(--ashbte-border);
@@ -49,10 +50,6 @@
 	--ashbte-card-pad: 18px 0 0;
 	--ashbte-quote-size: 1.25em;
 	--ashbte-pill-border: 0;
-}
-
-:where(.ashbte-ui[data-ashbte-look="editorial"]) :where(.ashbte-card) {
-	border-top: 2px solid var(--ashbte-accent);
 }
 
 :where(.ashbte-ui[data-ashbte-look="bold"]) {
@@ -93,10 +90,25 @@
 	--ashbte-card-bg: var(--ashbte-accent);
 }
 
+/* Auto on a dark system: the same cards as Dark, look by look. */
 @media (prefers-color-scheme: dark) {
 	:where(.ashbte-ui[data-ashbte-theme="auto"]) {
 		color-scheme: dark;
 		--ashbte-card-bg: rgb(255 255 255 / 0.04);
+	}
+
+	:where(.ashbte-ui[data-ashbte-theme="auto"][data-ashbte-look="glass"]) {
+		--ashbte-card-bg: rgb(255 255 255 / 0.07);
+		--ashbte-card-border: 1px solid rgb(255 255 255 / 0.14);
+		--ashbte-card-shadow: 0 10px 30px rgb(0 0 0 / 0.3);
+	}
+
+	:where(.ashbte-ui[data-ashbte-theme="auto"][data-ashbte-look="editorial"]) {
+		--ashbte-card-bg: transparent;
+	}
+
+	:where(.ashbte-ui[data-ashbte-theme="auto"][data-ashbte-look="bold"]) {
+		--ashbte-card-bg: var(--ashbte-accent);
 	}
 }
 
@@ -180,6 +192,33 @@
 	}
 }
 
+/* The same steps inside a sized box, such as the Studio's tablet and phone
+   previews. They only apply where a parent sets container-type. */
+@container (max-width: 1024px) {
+	:where(.ashbte-ui) {
+		--ashbte-cols-now: min(var(--ashbte-cols), 2);
+	}
+
+	:where(.ashbte-layout-bento) {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@container (max-width: 640px) {
+	:where(.ashbte-ui) {
+		--ashbte-cols-now: 1;
+	}
+
+	:where(.ashbte-layout-bento) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	:where(.ashbte-layout-bento) > * {
+		grid-column: auto !important;
+		grid-row: auto !important;
+	}
+}
+
 /* ---- Components -------------------------------------------------------- */
 :where(.ashbte-card) {
 	background: var(--ashbte-card-bg);
@@ -192,6 +231,10 @@
 	gap: 12px;
 	margin: 0;
 	padding: var(--ashbte-card-pad);
+}
+
+:where(.ashbte-ui[data-ashbte-look="editorial"]) :where(.ashbte-card) {
+	border-top: 2px solid var(--ashbte-accent);
 }
 
 :where(.ashbte-quote) {
@@ -306,6 +349,12 @@
 :where(.ashbte-ui) :focus-visible {
 	outline: 3px solid var(--ashbte-focus);
 	outline-offset: 3px;
+}
+
+/* Pills and buttons can sit on the accent: draw the ring inside them, in
+   their own text colour, so it shows on the accent and on the page. */
+:where(.ashbte-pill, .ashbte-button):focus-visible {
+	outline-offset: -6px;
 }
 
 /* Page-builder placeholder, used inside Elementor and editor previews. */

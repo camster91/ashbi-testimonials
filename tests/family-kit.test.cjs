@@ -5,12 +5,12 @@ const path=require('node:path');
 const root=path.join(__dirname,'..');
 const read=f=>fs.readFileSync(path.join(root,f),'utf8');
 
-test('ships the shared kit 1.0.0 built for the ashbte prefix',()=>{
+test('ships the shared kit 1.0.1 built for the ashbte prefix',()=>{
  const kit=read('assets/ashbi-ui/front.css');
- assert.match(kit,/Ashbi UI kit: front end \(1\.0\.0\)/);
+ assert.match(kit,/Ashbi UI kit: front end \(1\.0\.1\)/);
  assert.match(kit,/:where\(\.ashbte-ui\)/);
  assert.doesNotMatch(kit,/__P__|__VERSION__/);
- assert.equal(read('assets/ashbi-ui/VERSION').trim(),'1.0.0');
+ assert.equal(read('assets/ashbi-ui/VERSION').trim(),'1.0.1');
 });
 
 test('the front end loads the kit before its own stylesheet',()=>{
