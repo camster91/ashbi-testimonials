@@ -345,6 +345,9 @@ a.ashbte-stat:hover {border-color:var(--ashbte-blue)}
 .ashbte-look-opt--editorial i {border:0;border-top:2px solid var(--ashbte-blue);border-radius:0;background:#faf7f2;box-shadow:none}
 .ashbte-look-opt--bold i {border:0;background:var(--ashbte-blue);box-shadow:none}
 .ashbte-look-opt--glass i {border-color:#fff;box-shadow:0 4px 10px #19223814;background:#f8f9fd}
+.ashbte-look-opt--glow i {border-color:color-mix(in srgb,var(--ashbte-blue) 35%,transparent);box-shadow:0 6px 16px -6px color-mix(in srgb,var(--ashbte-blue) 60%,transparent)}
+.ashbte-look-opt--brutal i {border:2px solid #1d2327;border-radius:0;box-shadow:3px 3px 0 #1d2327;background:color-mix(in srgb,var(--ashbte-blue) 14%,#fff)}
+.ashbte-look-opt--aura i {border-color:transparent;border-radius:12px;background:radial-gradient(120% 120% at 0 0,color-mix(in srgb,var(--ashbte-blue) 18%,#fff),color-mix(in srgb,var(--ashbte-blue) 5%,#fff) 70%)}
 @media(forced-colors:active){.ashbte-look-opt:has(input:checked){outline:2px solid Highlight}}
 
 /* Quick start */

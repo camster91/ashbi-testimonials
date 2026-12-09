@@ -18,7 +18,8 @@ Ashbi Testimonials collects, organises and displays directly collected reviews i
 * Attach any review to a WooCommerce product, page or post, or to a free-text label such as a plan name or SKU.
 * A clean editor with search, rating and status filters, bulk approve, feature, trash and restore, and a slide-in form.
 * Six layouts: grid, masonry, slider, list, spotlight and compact. Light, dark or automatic themes and an accent colour.
-* Four looks: Minimal, Editorial, Bold and Glass. The same looks as every Ashbi plugin, and they use your theme's fonts.
+* Seven looks: Minimal, Editorial, Bold, Glass, Glow, Brutal and Aura. The same looks as every Ashbi plugin, and they use your theme's fonts.
+* Corners: keep the look's own corners, or choose Sharp, Soft or Round.
 * A visual shortcode builder with a live preview.
 * Rating summaries with average stars, review count and a five-to-one star breakdown.
 * A public review form. Submissions wait for your approval and can email you.
@@ -35,7 +36,7 @@ Testimonials are stored as a private post type, so large collections use the Wor
 `[ashbte_rating collection="acme-crm" style="inline"]`
 `[ashbte_form collection="store-reviews"]`
 
-Attributes for ashbte_testimonials: collection, product (ID or current), subject, ids, layout, columns, limit, orderby (date, rating, featured, random), order, min_rating, featured, verified, show, words, summary, load_more, theme (light, dark, auto), look (minimal, editorial, bold, glass), accent, heading, schema, schema_name, class, label.
+Attributes for ashbte_testimonials: collection, product (ID or current), subject, ids, layout, columns, limit, orderby (date, rating, featured, random), order, min_rating, featured, verified, show, words, summary, load_more, theme (light, dark, auto), look (minimal, editorial, bold, glass, glow, brutal, aura), corners (sharp, soft, round), accent, heading, schema, schema_name, class, label.
 
 Theme developers can call `ashbte_render_testimonials( array( 'collection' => 'store-reviews' ) )`.
 
@@ -61,10 +62,17 @@ For directly collected product/software reviews, it can add AggregateRating stru
 = What happens when I delete the plugin? =
 Deactivation and deletion keep reviews, collections and settings by default, including on existing installations. An administrator can enable permanent deletion in Testimonials > Settings before deleting the plugin. This preference applies separately to each multisite site. Media Library files are kept. Export a CSV backup before enabling deletion.
 
+= Can I change the corners without changing the look? =
+Yes. Choose Corners in the block, the Elementor widget, the shortcode builder or a design preset, or add corners="round" (or sharp, soft) to the shortcode. Leave it on Look default to keep the look's own corners. A placement with no corners uses its design preset's.
+
 = How do privacy requests work? =
 Use WordPress Tools > Export Personal Data or Erase Personal Data with the email stored on the review. Published, pending, draft and trashed matching reviews are included. Erasure permanently removes entire matching reviews and their metadata. Media Library files, backups and external copies need separate review. The plugin adds suggested text to the WordPress privacy policy guide for administrators to adapt.
 
 == Changelog ==
+
+= Unreleased =
+* Three new looks from the shared Ashbi UI kit 1.1.0: Glow, Brutal and Aura.
+* New Corners option (Sharp, Soft or Round) in the block, Elementor widget, shortcode builder and design presets. Displays without it look exactly as before.
 
 = 1.5.0 =
 * The four looks and the light, dark and auto themes now come from the shared Ashbi UI kit, the same one Ashbi Mega Menu uses, so the plugins match. Small visible changes: Minimal cards get a faint tint on dark, Glass borders are a little stronger, and Editorial's top spacing is 18px.

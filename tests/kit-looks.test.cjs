@@ -46,3 +46,46 @@ test('corners print only when set',()=>{
  const render=read('includes/class-ashbte-render.php');
  assert.match(render,/\$corners\s*\?\s*' data-ashbte-corners="'/);
 });
+
+const css=read('assets/css/frontend.css');
+const block=sel=>{const i=css.indexOf('\n'+sel+' {');assert.ok(i>=0,sel+' rule exists');return css.slice(i,css.indexOf('}',i));};
+
+test('cards and the summary keep the kit card image (Aura\'s soft gradient)',()=>{
+ for(const sel of ['.ashbte-card','.ashbte-summary']) assert.match(block(sel),/background-image:\s*var\(--ashbte-card-image\)/,sel+' must not wipe the kit card image with its background shorthand');
+});
+
+test('every Bold-only rule has a new-look counterpart or a reason it needs none',()=>{
+ // Bold fills the card with the accent, so its text switches to the computed ink.
+ // Glow, Brutal and Aura keep a page-coloured or lightly tinted card, so normal ink stays readable.
+ const noCounterpart={'.ashbte[data-ashbte-look="bold"] :is(.ashbte-card, .ashbte-summary)':'accent fill only',
+  '.ashbte[data-ashbte-look="bold"] :is(.ashbte-card, .ashbte-summary) a':'accent fill only',
+  '.ashbte[data-ashbte-look="bold"] .ashbte-slider__nav button':'accent fill only',
+  '.ashbte-ui[data-ashbte-theme="auto"][data-ashbte-look="bold"]':'kit 1.0.0 gap; kit 1.1.0 covers auto for the new looks'};
+ const bold=[...css.matchAll(/^\s*([^{}\n]*data-ashbte-look="bold"[^{}\n]*)\{/gm)].map(m=>m[1].trim());
+ assert.ok(bold.length>0);
+ for(const sel of bold){
+  if(noCounterpart[sel]) continue;
+  for(const look of ['glow','brutal','aura']) assert.ok(css.includes(sel.replace('"bold"','"'+look+'"')),sel+' needs a '+look+' counterpart');
+ }
+});
+
+test('the browser fixture covers the new looks with a light accent and both corner extremes',()=>{
+ const fixture=read('tests/wordpress-browser-fixture.php');
+ assert.match(fixture,/foreach \( array\( 'glow', 'brutal', 'aura' \) as \$look \)[\s\S]*?array\( \$look, 'light', '#ffd400'[\s\S]*?array\( \$look, 'dark', '#ffd400'/);
+ assert.match(fixture,/corners="%/);
+ assert.match(fixture,/'round'/);assert.match(fixture,/'sharp'/);
+ const flows=read('tests/browser-flows.cjs');
+ assert.match(flows,/cases\.length,32/);
+ assert.match(flows,/borderTopLeftRadius/);
+});
+
+test('the admin look picker has a swatch for every look',()=>{
+ const admin=read('assets/css/admin.css');
+ for(const look of ['glow','brutal','aura']) assert.match(admin,new RegExp('\\.ashbte-look-opt--'+look+' i'));
+});
+
+test('the readme mentions the new looks and Corners',()=>{
+ const readme=read('readme.txt');
+ assert.match(readme,/Glow, Brutal and Aura/);
+ assert.match(readme,/Corners/);
+});

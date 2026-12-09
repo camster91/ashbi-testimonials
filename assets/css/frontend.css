@@ -116,6 +116,8 @@
 	margin: 0;
 	padding: var(--ashbte-card-pad);
 	background: var(--ashbte-card-bg);
+	/* After the shorthand, so Aura's soft gradient from the kit survives. */
+	background-image: var(--ashbte-card-image);
 	border: var(--ashbte-card-border);
 	border-radius: var(--ashbte-card-radius);
 	box-shadow: var(--ashbte-card-shadow);
@@ -317,6 +319,7 @@
 	margin-bottom: var(--ashbte-gap);
 	padding: var(--ashbte-card-pad);
 	background: var(--ashbte-card-bg);
+	background-image: var(--ashbte-card-image);
 	border: var(--ashbte-card-border);
 	border-radius: var(--ashbte-card-radius);
 }
