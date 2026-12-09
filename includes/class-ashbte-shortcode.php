@@ -38,12 +38,12 @@ class ASHBTE_Shortcode {
 	}
 
 	/**
-	 * Shared Ashbi looks. An empty or unknown look renders as Minimal.
+	 * Shared Ashbi looks, from the kit list (assets/ashbi-ui/looks.php). An empty or unknown look renders as Minimal.
 	 *
 	 * @return string[]
 	 */
 	public static function looks() {
-		return array( 'minimal', 'editorial', 'bold', 'glass' );
+		return array_keys( ashbte_kit_looks() );
 	}
 
 	/** Every supported attribute and its default. */
@@ -68,6 +68,7 @@ class ASHBTE_Shortcode {
 			'load_more'   => '0',
 			'theme'       => 'light',
 			'look'        => '',
+			'corners'     => '',
 			'accent'      => '',
 			'heading'     => 'h3',
 			'schema'      => '1',
@@ -145,7 +146,8 @@ class ASHBTE_Shortcode {
 			'layout'  => $layout,
 			'columns' => max( 1, min( 4, (int) $atts['columns'] ) ),
 			'theme'   => in_array( $atts['theme'], array( 'light', 'dark', 'auto' ), true ) ? $atts['theme'] : 'light',
-			'look'    => in_array( $atts['look'], self::looks(), true ) ? $atts['look'] : 'minimal',
+			'look'    => ashbte_kit_sanitize_look( $atts['look'], 'minimal' ),
+			'corners' => ashbte_kit_sanitize_corners( $atts['corners'] ),
 			'accent'  => $accent,
 			'class'   => implode( ' ', array_map( 'sanitize_html_class', array_filter( explode( ' ', $atts['class'] ) ) ) ),
 			'label'   => '' !== $atts['label'] ? sanitize_text_field( $atts['label'] ) : ( $first['name'] ?? __( 'Testimonials', 'ashbi-testimonials' ) ),

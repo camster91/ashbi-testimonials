@@ -5,6 +5,8 @@
  const { __ } = wp.i18n;
  const { InspectorControls, useBlockProps } = wp.blockEditor;
  const { Button, PanelBody, TextControl, SelectControl, RangeControl, ToggleControl, Placeholder, Disabled } = wp.components;
+ // The shared kit list arrives as [ value, label, hint ] rows.
+ const kitOptions = rows => (Array.isArray(rows) ? rows : []).map(row => ({ value: row[0], label: row[1] }));
  const ServerSideRender = wp.serverSideRender.ServerSideRender || wp.serverSideRender.default || wp.serverSideRender;
  const layouts = [
   { label: __('Grid', 'ashbi-testimonials'), value: 'grid' },
@@ -47,7 +49,8 @@
      el(TextControl, { key: 'button', label: __('Button text', 'ashbi-testimonials'), value: a.button ?? __('Submit review', 'ashbi-testimonials'), onChange: set('button') })
     );
     if (kind !== 'review-form') controls.push(
-     kind === 'testimonials' && el(SelectControl, { key: 'look', label: __('Look', 'ashbi-testimonials'), value: a.look || 'minimal', options: [{ label: __('Minimal', 'ashbi-testimonials'), value: 'minimal' }, { label: __('Editorial', 'ashbi-testimonials'), value: 'editorial' }, { label: __('Bold', 'ashbi-testimonials'), value: 'bold' }, { label: __('Glass', 'ashbi-testimonials'), value: 'glass' }], onChange: set('look'), help: __('Shape and depth only. Fonts come from your theme.', 'ashbi-testimonials') }),
+     kind === 'testimonials' && el(SelectControl, { key: 'look', label: __('Look', 'ashbi-testimonials'), value: a.look || 'minimal', options: kitOptions(ashbteBlocks.looks), onChange: set('look'), help: __('Shape and depth only. Fonts come from your theme.', 'ashbi-testimonials') }),
+     kind === 'testimonials' && el(SelectControl, { key: 'corners', disabled: !!a.preset, label: __('Corners', 'ashbi-testimonials'), value: a.corners || '', options: kitOptions(ashbteBlocks.corners), onChange: set('corners') }),
      el(SelectControl, { key: 'theme', disabled: !!a.preset, label: __('Theme', 'ashbi-testimonials'), value: a.theme, options: [{ label: __('Light', 'ashbi-testimonials'), value: 'light' }, { label: __('Dark', 'ashbi-testimonials'), value: 'dark' }, { label: __('Automatic', 'ashbi-testimonials'), value: 'auto' }], onChange: set('theme') }),
      el(TextControl, { key: 'accent', disabled: !!a.preset, label: __('Accent colour', 'ashbi-testimonials'), value: a.accent, onChange: set('accent'), placeholder: '#2457ff', help: __('Use a hex colour; leave blank for the collection default.', 'ashbi-testimonials') })
     );
