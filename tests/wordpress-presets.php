@@ -76,6 +76,25 @@ try {
 	$_REQUEST = array();
 	wp_set_current_user( $editor_user );
 	$check( 'glass' === ( ASHBTE_Presets::all()['glassy']['look'] ?? '' ), 'saving an edited preset keeps its look' );
+	// Corners round-trip through the same admin form, and choosing Look default removes them.
+	$check( in_array( 'corners', $names[1], true ), 'the save form posts the corners' );
+	$ashbte_save_corners = static function ( string $corners ) use ( $posted, $admins, $editor_user ) {
+		wp_set_current_user( (int) $admins[0] );
+		$_POST    = array_merge( $posted, array( 'corners' => $corners, '_wpnonce' => wp_create_nonce( 'ashbte_presets' ) ) );
+		$_REQUEST = $_POST;
+		$stop     = static function () { throw new ASHBTE_Preset_Denied( 'redirect' ); };
+		add_filter( 'wp_redirect', $stop );
+		try { ASHBTE_Presets::handle(); } catch ( ASHBTE_Preset_Denied $end ) { unset( $end ); }
+		remove_filter( 'wp_redirect', $stop );
+		$_POST    = array();
+		$_REQUEST = array();
+		wp_set_current_user( $editor_user );
+	};
+	$ashbte_save_corners( 'round' );
+	$check( 'round' === ( ASHBTE_Presets::all()['glassy']['corners'] ?? '' ), 'saving a preset with Round corners keeps them' );
+	$check( 'glass' === ( ASHBTE_Presets::all()['glassy']['look'] ?? '' ), 'saving corners keeps the look' );
+	$ashbte_save_corners( '' );
+	$check( ! isset( ASHBTE_Presets::all()['glassy']['corners'] ), 'Look default removes the preset\'s corners' );
 	// Kit 1.1.0: Glow, Brutal and Aura, and Corners.
 	$check( array( 'minimal', 'editorial', 'bold', 'glass', 'glow', 'brutal', 'aura' ) === ASHBTE_Shortcode::looks(), 'the looks come from the kit list, in order' );
 	foreach ( array( 'glow', 'brutal', 'aura' ) as $new_look ) {
