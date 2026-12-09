@@ -72,6 +72,8 @@
 /* Glow: the "AI product" look. A soft accent light around each card. */
 :where(.ashbte-ui[data-ashbte-look="glow"]) {
 	--ashbte-card-bg: Canvas;
+	/* The card is Canvas-based, so its text follows Canvas, not a dark page's light text. */
+	--ashbte-card-ink: CanvasText;
 	--ashbte-card-border: 1px solid color-mix(in srgb, var(--ashbte-accent) 35%, transparent);
 	--ashbte-card-radius: 16px;
 	--ashbte-card-shadow: 0 0 0 1px color-mix(in srgb, var(--ashbte-accent) 12%, transparent), 0 18px 50px -18px color-mix(in srgb, var(--ashbte-accent) 55%, transparent);
@@ -81,6 +83,8 @@
 /* Brutal: thick ink outlines, a hard offset shadow, flat tinted fills. */
 :where(.ashbte-ui[data-ashbte-look="brutal"]) {
 	--ashbte-card-bg: color-mix(in srgb, var(--ashbte-accent) 14%, Canvas);
+	/* The card is Canvas-based, so its text follows Canvas, not a dark page's light text. */
+	--ashbte-card-ink: CanvasText;
 	--ashbte-card-border: 2px solid currentColor;
 	--ashbte-card-radius: 0;
 	--ashbte-card-shadow: 4px 4px 0 currentColor;
@@ -92,6 +96,8 @@
 /* Aura: soft pastel accent light behind airy, round cards. */
 :where(.ashbte-ui[data-ashbte-look="aura"]) {
 	--ashbte-card-bg: color-mix(in srgb, var(--ashbte-accent) 8%, Canvas);
+	/* The card is Canvas-based, so its text follows Canvas, not a dark page's light text. */
+	--ashbte-card-ink: CanvasText;
 	--ashbte-card-image: radial-gradient(120% 120% at 0% 0%, color-mix(in srgb, var(--ashbte-accent) 16%, Canvas), color-mix(in srgb, var(--ashbte-accent) 5%, Canvas) 70%);
 	--ashbte-card-border: 0;
 	--ashbte-card-radius: 24px;
@@ -397,7 +403,9 @@
 }
 
 :where(.ashbte-ui[data-ashbte-look="brutal"]) :where(.ashbte-pill[aria-pressed="true"], .ashbte-pill.is-active) {
-	border-color: currentColor;
+	/* Page ink, not the text colour: on the accent fill that is the accent ink, which can vanish on the page. */
+	border-color: CanvasText;
+	box-shadow: 2px 2px 0 CanvasText;
 }
 
 :where(.ashbte-button) {
