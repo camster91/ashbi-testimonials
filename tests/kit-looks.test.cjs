@@ -89,3 +89,9 @@ test('the readme mentions the new looks and Corners',()=>{
  assert.match(readme,/Glow, Brutal and Aura/);
  assert.match(readme,/Corners/);
 });
+
+test('muted text on the new looks\' tinted cards is mixed from the text colour (grey fails on a tint)',()=>{
+ const m=css.match(/\.ashbte\[data-ashbte-look="glow"\] :is\(\.ashbte-card, \.ashbte-summary\),\s*\.ashbte\[data-ashbte-look="brutal"\] :is\(\.ashbte-card, \.ashbte-summary\),\s*\.ashbte\[data-ashbte-look="aura"\] :is\(\.ashbte-card, \.ashbte-summary\) \{([^}]*)\}/);
+ assert.ok(m,'one rule covers the three new looks');
+ assert.match(m[1],/--ashbte-muted:\s*color-mix\(in srgb, var\(--ashbte-text\) 78%, var\(--ashbte-card-bg\)\)/);
+});

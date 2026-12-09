@@ -548,6 +548,13 @@
 }
 /* The slider arrows sit on the accent too (they use the card background). */
 .ashbte[data-ashbte-look="bold"] .ashbte-slider__nav button { color: var(--ashbte-action-text); }
+/* Glow, Brutal and Aura tint their cards, where the plain grey drops under 4.5:1;
+   mix the muted text from the text colour instead. */
+.ashbte[data-ashbte-look="glow"] :is(.ashbte-card, .ashbte-summary),
+.ashbte[data-ashbte-look="brutal"] :is(.ashbte-card, .ashbte-summary),
+.ashbte[data-ashbte-look="aura"] :is(.ashbte-card, .ashbte-summary) {
+	--ashbte-muted: color-mix(in srgb, var(--ashbte-text) 78%, var(--ashbte-card-bg));
+}
 /* Spotlight's roomy padding would otherwise undo Editorial's flush sides and bottom. */
 .ashbte[data-ashbte-look="editorial"].ashbte--spotlight .ashbte-card { padding-inline: 0; padding-block-end: 0; }
 /* Auto on a dark system: the kit 1.0.0 handles these per look only for Dark, so match it here. */
