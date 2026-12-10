@@ -82,7 +82,7 @@ test('Bold slider arrows use the readable ink on the accent',()=>{
 });
 
 test('Spotlight keeps Editorial flush at the sides and bottom',()=>{
- assert.match(css,/\.ashbte\[data-ashbte-look="editorial"\]\.ashbte--spotlight \.ashbte-card\s*\{[^}]*padding-inline:\s*0;[^}]*padding-block-end:\s*0/);
+ assert.match(css,/\.ashbte\[data-ashbte-look="editorial"\]\.ashbte--spotlight(?::not\([^{]*\))? \.ashbte-card\s*\{[^}]*padding-inline:\s*0;[^}]*padding-block-end:\s*0/);
 });
 
 test('the changelog tells theme developers about the border token change',()=>{

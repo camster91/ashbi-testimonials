@@ -499,6 +499,11 @@
 	--ashbte-card-shadow: 4px 4px 0 CanvasText;
 }
 
+/* Editorial's card has no sides of its own, so a shadow would touch the text. */
+:where(.ashbte-ui[data-ashbte-look="editorial"][data-ashbte-shadow="soft"], .ashbte-ui[data-ashbte-look="editorial"][data-ashbte-shadow="hard"]) {
+	--ashbte-card-pad: var(--ashbte-pad);
+}
+
 :where(.ashbte-ui[data-ashbte-shadow="none"], .ashbte-ui[data-ashbte-shadow="soft"]) :where(.ashbte-pill, .ashbte-button) {
 	box-shadow: none;
 }
@@ -556,7 +561,7 @@
 /* The one rule outside :where(): themes give headings, quotes and buttons their own
    font, and at zero specificity that would always beat the font someone chose. */
 .ashbte-ui[data-ashbte-font],
-.ashbte-ui[data-ashbte-font] :is(h1, h2, h3, h4, h5, h6, p, blockquote, q, cite, button, input, select, textarea) {
+.ashbte-ui[data-ashbte-font] :is(h1, h2, h3, h4, h5, h6, p, blockquote, q, cite, button, input, select, textarea, a, li, th, td, label, legend) {
 	font-family: var(--ashbte-font);
 }
 

@@ -136,3 +136,7 @@ test('the shortcode builder adds shadow and font only when chosen',()=>{
 test('a chosen Shadow also wins on Glass in Auto on a dark system',()=>{
  for(const m of css.matchAll(/([^{}]*)\{[^{}]*--ashbte-card-shadow:[^{}]*\}/g)) if(/data-ashbte-look/.test(m[1])) assert.match(m[1],/:not\(\[data-ashbte-shadow\]\)/,m[1].trim());
 });
+test('a chosen Shadow has room: Editorial spotlight keeps its padding, sliders do not cut it off',()=>{
+ assert.match(css,/\[data-ashbte-look="editorial"\]\.ashbte--spotlight:not\(\[data-ashbte-shadow="soft"\], \[data-ashbte-shadow="hard"\]\) \.ashbte-card \{ padding-inline: 0/);
+ assert.match(css,/:is\(\[data-ashbte-shadow="soft"\], \[data-ashbte-shadow="hard"\]\) \.ashbte-slider__track \{[^}]*padding: 4px 8px 36px/);
+});

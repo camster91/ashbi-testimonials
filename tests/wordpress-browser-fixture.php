@@ -53,7 +53,7 @@ foreach ( $cases as $case ) {
 	$shadow  = $case[5] ?? '';
 	$font    = $case[6] ?? '';
 	$name    = $look . '-' . $theme . ( $accent ? '-light-accent' : '' ) . ( 'grid' === $layout ? '' : '-' . $layout ) . ( $corners ? '-corners-' . $corners : '' ) . ( $shadow ? '-style-' . $shadow : '' );
-	$looks  .= sprintf( '<!-- wp:html --><div class="ashbte-case ashbte-case--%1$s" data-case="%2$s">[ashbte_testimonials collection="%3$d" layout="%6$s" limit="%7$d" summary="1" schema="0" words="9" look="%4$s" theme="%1$s"%5$s corners="%8$s" shadow="%9$s" font="%10$s"]</div><!-- /wp:html -->', $theme, $name, $col['id'], $look, $accent ? ' accent="' . $accent . '"' : '', $layout, 'slider' === $layout ? 8 : 2, $corners, $shadow, $font );
+	$looks  .= sprintf( '<!-- wp:html --><div class="ashbte-case ashbte-case--%1$s" data-case="%2$s">[ashbte_testimonials collection="%3$d" layout="%6$s" limit="%7$d" order="asc" summary="1" schema="0" words="9" look="%4$s" theme="%1$s"%5$s corners="%8$s" shadow="%9$s" font="%10$s"]</div><!-- /wp:html -->', $theme, $name, $col['id'], $look, $accent ? ' accent="' . $accent . '"' : '', $layout, 'slider' === $layout ? 8 : 2, $corners, $shadow, $font );
 }
 kses_remove_filters(); // Fictional CI page: keep the small <style> block above.
 $looks_page = wp_insert_post( array( 'post_type' => 'page', 'post_title' => 'Ashbi looks fixture', 'post_status' => 'publish', 'post_content' => $looks ) );
