@@ -18,8 +18,10 @@ Ashbi Testimonials collects, organises and displays directly collected reviews i
 * Attach any review to a WooCommerce product, page or post, or to a free-text label such as a plan name or SKU.
 * A clean editor with search, rating and status filters, bulk approve, feature, trash and restore, and a slide-in form.
 * Six layouts: grid, masonry, slider, list, spotlight and compact. Light, dark or automatic themes and an accent colour.
-* Seven looks: Minimal, Editorial, Bold, Glass, Glow, Brutal and Aura. The same looks as every Ashbi plugin, and they use your theme's fonts.
+* Seven looks: Minimal, Editorial, Bold, Glass, Glow, Brutal and Aura. The same looks as every Ashbi plugin, and they use your theme's fonts unless you choose another.
 * Corners: keep the look's own corners, or choose Sharp, Soft or Round.
+* Shadow (None, Soft or Hard) and Font (Serif, Grotesk or Mono, all built into devices, so nothing is downloaded).
+* Match my site: one click fills in your theme's accent, corners and light or dark setting.
 * A visual shortcode builder with a live preview.
 * Rating summaries with average stars, review count and a five-to-one star breakdown.
 * A public review form. Submissions wait for your approval and can email you.
@@ -36,7 +38,7 @@ Testimonials are stored as a private post type, so large collections use the Wor
 `[ashbte_rating collection="acme-crm" style="inline"]`
 `[ashbte_form collection="store-reviews"]`
 
-Attributes for ashbte_testimonials: collection, product (ID or current), subject, ids, layout, columns, limit, orderby (date, rating, featured, random), order, min_rating, featured, verified, show, words, summary, load_more, theme (light, dark, auto), look (minimal, editorial, bold, glass, glow, brutal, aura), corners (sharp, soft, round), accent, heading, schema, schema_name, class, label.
+Attributes for ashbte_testimonials: collection, product (ID or current), subject, ids, layout, columns, limit, orderby (date, rating, featured, random), order, min_rating, featured, verified, show, words, summary, load_more, theme (light, dark, auto), look (minimal, editorial, bold, glass, glow, brutal, aura), corners (sharp, soft, round), shadow (none, soft, hard; look for none of the preset's), font (serif, grotesk, mono; theme for your theme's font), accent, heading, schema, schema_name, class, label.
 
 Theme developers can call `ashbte_render_testimonials( array( 'collection' => 'store-reviews' ) )`.
 
@@ -65,6 +67,9 @@ Deactivation and deletion keep reviews, collections and settings by default, inc
 = Can I change the corners without changing the look? =
 Yes. Choose Corners in the block, the Elementor widget, the shortcode builder or a design preset, or add corners="round" (or sharp, soft) to the shortcode. Leave it on Look default to keep the look's own corners. A placement with no corners uses its design preset's.
 
+= Can I change the shadow or the font? =
+Yes. Choose Shadow and Font in the block, the Elementor widget, the shortcode builder or a design preset, or add shadow="hard" or font="mono" to the shortcode. With a preset, a placement's own choice wins; font="theme" goes back to your theme's font and shadow="look" to the look's own shadow.
+
 = How do privacy requests work? =
 Use WordPress Tools > Export Personal Data or Erase Personal Data with the email stored on the review. Published, pending, draft and trashed matching reviews are included. Erasure permanently removes entire matching reviews and their metadata. Media Library files, backups and external copies need separate review. The plugin adds suggested text to the WordPress privacy policy guide for administrators to adapt.
 
@@ -73,6 +78,8 @@ Use WordPress Tools > Export Personal Data or Erase Personal Data with the email
 = Unreleased =
 * Three new looks from the shared Ashbi UI kit 1.1.0: Glow, Brutal and Aura.
 * New Corners option (Sharp, Soft or Round) in the block, Elementor widget, shortcode builder and design presets. Displays without it look exactly as before.
+* New Shadow (None, Soft or Hard) and Font (Serif, Grotesk or Mono) options in the same places. Unset, nothing changes.
+* New Match my site button in the shortcode builder and design presets.
 
 = 1.5.0 =
 * The four looks and the light, dark and auto themes now come from the shared Ashbi UI kit, the same one Ashbi Mega Menu uses, so the plugins match. Small visible changes: Minimal cards get a faint tint on dark, Glass borders are a little stronger, and Editorial's top spacing is 18px.

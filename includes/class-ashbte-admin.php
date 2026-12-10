@@ -208,6 +208,9 @@ class ASHBTE_Admin {
 			$types[ $key ] = array( 'label' => $type['label'], 'icon' => $type['icon'] );
 		}
 
+		// "Match my site": what the theme gave, and what each screen says after filling it in.
+		$match = ashbte_kit_site_match();
+
 		wp_localize_script(
 			'ashbte-admin',
 			'ashbteAdmin',
@@ -227,6 +230,11 @@ class ASHBTE_Admin {
 				'defaultShow' => ASHBTE_Render::DEFAULT_PARTS,
 				'csvColumns'  => self::CSV_COLUMNS,
 				'woo'         => ASHBTE_WooCommerce::active(),
+				'match'       => array(
+					'values'        => array_intersect_key( $match, array_flip( $match['found'] ) ),
+					'presetNotice'  => ashbte_kit_site_match_notice( $match, array( 'accent', 'corners', 'theme' ) ),
+					'builderNotice' => ashbte_kit_site_match_notice( $match, array( 'corners', 'theme' ), 'copy' ),
+				),
 			)
 		);
 	}
