@@ -280,7 +280,10 @@ const fixture = JSON.parse(fs.readFileSync('browser-fixture.log','utf8').match(/
    const lp=await looks.newPage(); watch(lp);
    await lp.goto(fixture.looks,{waitUntil:'networkidle'});
    const cases=await lp.locator('[data-case]').evaluateAll(nodes=>nodes.map(n=>n.dataset.case));
-   assert.equal(cases.length,15,'4 looks x 3 themes + Bold with a light accent (light and dark) + Bold slider');
+   assert.equal(cases.length,32,'7 looks x 3 themes + Bold with a light accent (light and dark) + Bold slider + 3 new looks with a light accent (light and dark) + 2 corners');
+   const radius=async name=>lp.locator(`[data-case="${name}"] .ashbte-card`).first().evaluate(n=>getComputedStyle(n).borderTopLeftRadius);
+   assert.equal(await radius('brutal-light-corners-round'),'24px','Round corners override Brutal\'s square cards');
+   assert.equal(await radius('aura-light-corners-sharp'),'0px','Sharp corners override Aura\'s round cards');
    if(await lp.locator('[data-case="bold-light-slider"] .ashbte-slider__nav').count()) await lp.waitForSelector('[data-case="bold-light-slider"] .ashbte-slider__nav:not([hidden])');
    for(const name of cases) {
     const scope=`[data-case="${name}"]`;

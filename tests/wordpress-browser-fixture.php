@@ -31,11 +31,19 @@ foreach ( ASHBTE_Shortcode::looks() as $look ) {
 $cases[] = array( 'bold', 'light', '#ffd400', 'grid' );
 $cases[] = array( 'bold', 'dark', '#ffd400', 'grid' );
 $cases[] = array( 'bold', 'light', '', 'slider' );
+// Kit 1.1.0: the new looks with a very light accent, and both corner extremes.
+foreach ( array( 'glow', 'brutal', 'aura' ) as $look ) {
+	$cases[] = array( $look, 'light', '#ffd400', 'grid' );
+	$cases[] = array( $look, 'dark', '#ffd400', 'grid' );
+}
+$cases[] = array( 'brutal', 'light', '', 'grid', 'round' );
+$cases[] = array( 'aura', 'light', '', 'grid', 'sharp' );
 foreach ( $cases as $case ) {
 	list( $look, $theme, $accent ) = $case;
-	$layout = $case[3] ?? 'grid';
-	$name   = $look . '-' . $theme . ( $accent ? '-light-accent' : '' ) . ( 'grid' === $layout ? '' : '-' . $layout );
-	$looks .= sprintf( '<!-- wp:html --><div class="ashbte-case ashbte-case--%1$s" data-case="%2$s">[ashbte_testimonials collection="%3$d" layout="%6$s" limit="%7$d" summary="1" schema="0" words="9" look="%4$s" theme="%1$s"%5$s]</div><!-- /wp:html -->', $theme, $name, $col['id'], $look, $accent ? ' accent="' . $accent . '"' : '', $layout, 'slider' === $layout ? 8 : 2 );
+	$layout  = $case[3] ?? 'grid';
+	$corners = $case[4] ?? '';
+	$name    = $look . '-' . $theme . ( $accent ? '-light-accent' : '' ) . ( 'grid' === $layout ? '' : '-' . $layout ) . ( $corners ? '-corners-' . $corners : '' );
+	$looks  .= sprintf( '<!-- wp:html --><div class="ashbte-case ashbte-case--%1$s" data-case="%2$s">[ashbte_testimonials collection="%3$d" layout="%6$s" limit="%7$d" summary="1" schema="0" words="9" look="%4$s" theme="%1$s"%5$s corners="%8$s"]</div><!-- /wp:html -->', $theme, $name, $col['id'], $look, $accent ? ' accent="' . $accent . '"' : '', $layout, 'slider' === $layout ? 8 : 2, $corners );
 }
 kses_remove_filters(); // Fictional CI page: keep the small <style> block above.
 $looks_page = wp_insert_post( array( 'post_type' => 'page', 'post_title' => 'Ashbi looks fixture', 'post_status' => 'publish', 'post_content' => $looks ) );

@@ -50,7 +50,18 @@ class ASHBTE_Editors {
 		}
 		$presets = array();
 		foreach ( ASHBTE_Presets::all() as $key => $preset ) { $name = $preset['name']; unset( $preset['name'] ); $presets[] = array( 'label' => $name, 'value' => $key, 'settings' => $preset ); }
-		wp_localize_script( 'ashbte-block-editor', 'ashbteBlocks', array( 'blocks' => $blocks, 'collections' => $collections, 'presets' => $presets ) );
+		wp_localize_script(
+			'ashbte-block-editor',
+			'ashbteBlocks',
+			array(
+				'blocks'      => $blocks,
+				'collections' => $collections,
+				'presets'     => $presets,
+				// The shared kit list, as [ value, label, hint ] rows.
+				'looks'       => ashbte_kit_options( 'looks' ),
+				'corners'     => ashbte_kit_options( 'corners' ),
+			)
+		);
 	}
 	public static function render( $kind, array $attrs ) {
 		$attrs = array_map( static fn( $value ) => trim( (string) $value ), array_filter( $attrs, 'is_scalar' ) );

@@ -1050,6 +1050,10 @@
 		if ( look && 'minimal' !== look ) {
 			atts.look = look;
 		}
+		const corners = ( $( 'select[name="corners"]', builder ) || {} ).value || '';
+		if ( corners ) {
+			atts.corners = corners;
+		}
 		if ( parseInt( els.words.value, 10 ) > 0 ) {
 			atts.words = els.words.value;
 		}

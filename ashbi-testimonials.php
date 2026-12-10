@@ -25,6 +25,8 @@ define( 'ASHBTE_VERSION_OPTION', 'ashbte_plugin_version' );
 define( 'ASHBTE_SETTINGS_OPTION', 'ashbte_settings' );
 define( 'ASHBTE_CACHE_OPTION', 'ashbte_cache_version' );
 
+// The shared Ashbi look list (kit 1.1.0): every look and corner option.
+require_once ASHBTE_PLUGIN_DIR . 'assets/ashbi-ui/looks.php';
 require_once ASHBTE_PLUGIN_DIR . 'includes/class-ashbte-atomic.php';
 require_once ASHBTE_PLUGIN_DIR . 'includes/class-ashbte-fields.php';
 require_once ASHBTE_PLUGIN_DIR . 'includes/class-ashbte-data.php';

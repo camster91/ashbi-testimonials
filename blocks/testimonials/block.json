@@ -37,6 +37,10 @@
       "type": "string",
       "default": ""
     },
+    "corners": {
+      "type": "string",
+      "default": ""
+    },
     "accent": {
       "type": "string",
       "default": ""

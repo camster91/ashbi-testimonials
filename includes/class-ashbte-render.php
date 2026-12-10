@@ -332,15 +332,17 @@ class ASHBTE_Render {
 			$style .= '--ashbte-action-text:' . ( $luminance > 0.179 ? '#000' : '#fff' ) . ';';
 		}
 
-		$look = isset( $layout['look'] ) && in_array( $layout['look'], ASHBTE_Shortcode::looks(), true ) ? $layout['look'] : '';
-		$html = sprintf(
-			'<section class="%s" style="%s" aria-label="%s" data-ashbte-theme="%s"%s%s>',
+		$look    = isset( $layout['look'] ) && in_array( $layout['look'], ASHBTE_Shortcode::looks(), true ) ? $layout['look'] : '';
+		$corners = ashbte_kit_sanitize_corners( $layout['corners'] ?? '' );
+		$html    = sprintf(
+			'<section class="%s" style="%s" aria-label="%s" data-ashbte-theme="%s"%s%s%s>',
 			esc_attr( implode( ' ', $classes ) ),
 			esc_attr( $style ),
 			esc_attr( $layout['label'] ),
 			esc_attr( $layout['theme'] ),
 			'slider' === $type ? ' data-ashbte-slider' : '',
-			$look ? ' data-ashbte-look="' . esc_attr( $look ) . '"' : ''
+			$look ? ' data-ashbte-look="' . esc_attr( $look ) . '"' : '',
+			$corners ? ' data-ashbte-corners="' . esc_attr( $corners ) . '"' : ''
 		);
 		$html .= $layout['before'];
 
