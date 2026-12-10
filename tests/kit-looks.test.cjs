@@ -75,7 +75,7 @@ test('the browser fixture covers the new looks with a light accent and both corn
  assert.match(fixture,/corners="%/);
  assert.match(fixture,/'round'/);assert.match(fixture,/'sharp'/);
  const flows=read('tests/browser-flows.cjs');
- assert.match(flows,/cases\.length,32/);
+ assert.match(flows,/cases\.length,74/);
  assert.match(flows,/borderTopLeftRadius/);
 });
 
@@ -94,4 +94,45 @@ test('muted text on the new looks\' tinted cards is mixed from the text colour (
  const m=css.match(/\.ashbte\[data-ashbte-look="glow"\] :is\(\.ashbte-card, \.ashbte-summary\),\s*\.ashbte\[data-ashbte-look="brutal"\] :is\(\.ashbte-card, \.ashbte-summary\),\s*\.ashbte\[data-ashbte-look="aura"\] :is\(\.ashbte-card, \.ashbte-summary\) \{([^}]*)\}/);
  assert.ok(m,'one rule covers the three new looks');
  assert.match(m[1],/--ashbte-muted:\s*color-mix\(in srgb, var\(--ashbte-text\) 78%, var\(--ashbte-card-bg\)\)/);
+});
+
+// Kit 1.2.0: Shadow, Font and Match my site.
+test('the kit is 1.2.0, and every place that sets corners also sets shadow and font',()=>{
+ assert.equal(read('assets/ashbi-ui/VERSION').trim(),'1.2.0');
+ const block=JSON.parse(read('blocks/testimonials/block.json'));
+ for(const [key,kind] of [['shadow','shadows'],['font','fonts']]){
+  assert.match(read('includes/class-ashbte-shortcode.php'),new RegExp("'"+key+"'\\s*=>\\s*''"));
+  assert.match(read('includes/class-ashbte-shortcode.php'),new RegExp("ashbte_kit_resolve\\( '"+kind+"'"));
+  assert.match(read('includes/class-ashbte-render.php'),new RegExp("\\$"+key+"\\s*\\?\\s*' data-ashbte-"+key+'="'));
+  assert.match(read('includes/class-ashbte-presets.php'),new RegExp("'"+key+"'"));
+  assert.match(read('includes/class-ashbte-elementor-widget.php'),new RegExp("'"+kind+"'"));
+  assert.match(read('includes/class-ashbte-editors.php'),new RegExp("ashbte_kit_placement_options\\( '"+kind+"'"));
+  assert.deepEqual(block.attributes[key],{type:'string',default:''});
+ }
+});
+
+test('both admin screens offer Shadow, Font and Match my site',()=>{
+ for(const file of ['admin/views/presets.php','admin/views/collection.php']){
+  const view=read(file);
+  assert.match(view,/name="shadow"[\s\S]{0,120}ashbte_kit_shadows\(\)/,file);
+  assert.match(view,/name="font"[\s\S]{0,160}ashbte_kit_fonts\(\)/,file);
+  assert.match(view,/<button type="button" class="button" data-ashbte-match="(preset|builder)"/,file);
+  assert.match(view,/data-ashbte-match-note role="status"/,file);
+ }
+});
+
+test('the shortcode builder adds shadow and font only when chosen',()=>{
+ const js=read('assets/js/admin.js');
+ const body=js.slice(js.indexOf('function builderAtts()'),js.indexOf('let previewRevision'));
+ const run=(shadow,font)=>{
+  const els={columns:{value:'3'},limit:{value:'9'},orderby:{value:'date'},min_rating:{value:'0'},theme:{value:'light'},words:{value:'0'},summary:{},load_more:{},featured:{},verified:{},product_current:{}};
+  const pick={'select[name="shadow"]':{value:shadow},'select[name="font"]':{value:font}};
+  return new Function('builder','collectionSlug','$','$$','defaultParts',body+';return builderAtts();')({elements:els},'',sel=>pick[sel],()=>[],[]);
+ };
+ assert.deepEqual(run('',''),{layout:'grid'});
+ assert.deepEqual(run('hard','mono'),{layout:'grid',shadow:'hard',font:'mono'});
+});
+
+test('a chosen Shadow also wins on Glass in Auto on a dark system',()=>{
+ for(const m of css.matchAll(/([^{}]*)\{[^{}]*--ashbte-card-shadow:[^{}]*\}/g)) if(/data-ashbte-look/.test(m[1])) assert.match(m[1],/:not\(\[data-ashbte-shadow\]\)/,m[1].trim());
 });

@@ -564,8 +564,8 @@
 	.ashbte-ui[data-ashbte-theme="auto"][data-ashbte-look="glass"] {
 		--ashbte-card-bg: rgb(255 255 255 / 0.07);
 		--ashbte-card-border: 1px solid rgb(255 255 255 / 0.14);
-		--ashbte-card-shadow: 0 10px 30px rgb(0 0 0 / 0.3);
 	}
+	.ashbte-ui[data-ashbte-theme="auto"][data-ashbte-look="glass"]:not([data-ashbte-shadow]) { --ashbte-card-shadow: 0 10px 30px rgb(0 0 0 / 0.3); }
 }
 @media (forced-colors: active) {
 	.ashbte[data-ashbte-look] .ashbte-card { border: 1px solid CanvasText; }

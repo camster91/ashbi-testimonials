@@ -60,6 +60,9 @@ class ASHBTE_Editors {
 				// The shared kit list, as [ value, label, hint ] rows.
 				'looks'       => ashbte_kit_options( 'looks' ),
 				'corners'     => ashbte_kit_options( 'corners' ),
+				// With the extra "none at all" row, for blocks that use a preset.
+				'shadows'     => ashbte_kit_placement_options( 'shadows', __( 'Use the preset', 'ashbi-testimonials' ) ),
+				'fonts'       => ashbte_kit_placement_options( 'fonts', __( 'Use the preset', 'ashbi-testimonials' ) ),
 			)
 		);
 	}
