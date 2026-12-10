@@ -21,6 +21,8 @@ function editor(presets) {
 		blocks: [{ name: 'ashbte/testimonials', title: 'Testimonials', attributes: {}, supports: {} }],
 		collections: [], presets,
 		looks: [['minimal', 'Minimal', '']], corners: [['', 'Look default', ''], ['soft', 'Soft', ''], ['round', 'Round', '']],
+		shadows: [['', 'Use the preset', ''], ['look', "Look's own shadow", ''], ['none', 'None', ''], ['soft', 'Soft', ''], ['hard', 'Hard', '']],
+		fonts: [['', 'Use the preset', ''], ['theme', 'Theme font', ''], ['serif', 'Serif', ''], ['grotesk', 'Grotesk', ''], ['mono', 'Mono', '']],
 	};
 	vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'assets', 'js', 'blocks.js'), 'utf8'), { window: { wp }, ashbteBlocks });
 	return blocks['ashbte/testimonials'];
@@ -59,4 +61,26 @@ test('a preset with corners sets them; the Corners select is locked only while t
 	assert.equal(find(block.edit({ attributes: attrs, setAttributes }), 'corners').props.disabled, true);
 	find(block.edit({ attributes: attrs, setAttributes }), 'preset').props.onChange('plain');
 	assert.equal(find(block.edit({ attributes: attrs, setAttributes }), 'corners').props.disabled, false, 'a preset without corners leaves the block\'s own');
+});
+
+test('switching presets never copies shadow or font, and both stay editable', () => {
+	const block = editor([...presets, { value: 'mono', label: 'Mono', settings: { layout: 'grid', theme: 'light', accent: '', shadow: 'hard', font: 'mono' } }]);
+	let attrs = { scope: 'all', preset: '', corners: '', shadow: 'soft', font: 'serif', look: 'minimal', layout: 'grid', theme: 'light', accent: '' };
+	const setAttributes = next => { attrs = { ...attrs, ...next }; };
+	const view = () => block.edit({ attributes: attrs, setAttributes });
+	const labels = key => Array.from(find(view(), key).props.options, o => o.label);
+	assert.deepEqual(labels('shadow'), ['Look default', 'None', 'Soft', 'Hard']);
+	assert.deepEqual(labels('font'), ['Match theme', 'Serif', 'Grotesk', 'Mono']);
+	find(view(), 'preset').props.onChange('mono');
+	assert.equal(attrs.preset, 'mono');
+	assert.equal(attrs.shadow, '', 'a copy would go stale when the preset changes');
+	assert.equal(attrs.font, '');
+	assert.deepEqual(labels('shadow'), ['Use the preset', "Look's own shadow", 'None', 'Soft', 'Hard']);
+	assert.deepEqual(labels('font'), ['Use the preset', 'Theme font', 'Serif', 'Grotesk', 'Mono']);
+	for (const key of ['shadow', 'font']) {
+		assert.ok(!find(view(), key).props.disabled, key + ' stays editable with a preset');
+		find(view(), key).props.onChange(key === 'font' ? 'theme' : 'look');
+	}
+	assert.equal(attrs.font, 'theme');
+	assert.equal(attrs.shadow, 'look');
 });

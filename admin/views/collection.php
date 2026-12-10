@@ -321,7 +321,12 @@ $ashbte_sources = array( 'Google', 'Trustpilot', 'G2', 'Capterra', 'Facebook', '
 							<?php endforeach; ?>
 						</div>
 					</fieldset>
+					<div class="ashbte-field"><button type="button" class="button" data-ashbte-match="builder"><?php esc_html_e( 'Match my site', 'ashbi-testimonials' ); ?></button> <span data-ashbte-match-note role="status"></span></div>
 					<div class="ashbte-field"><label for="ashbte-b-corners"><?php esc_html_e( 'Corners', 'ashbi-testimonials' ); ?></label><select id="ashbte-b-corners" name="corners"><?php foreach ( ashbte_kit_corners() as $ashbte_value => $ashbte_label ) : ?><option value="<?php echo esc_attr( $ashbte_value ); ?>"><?php echo esc_html( $ashbte_label ); ?></option><?php endforeach; ?></select></div>
+					<div class="ashbte-field-row">
+						<div class="ashbte-field"><label for="ashbte-b-shadow"><?php esc_html_e( 'Shadow', 'ashbi-testimonials' ); ?></label><select id="ashbte-b-shadow" name="shadow"><?php foreach ( ashbte_kit_shadows() as $ashbte_value => $ashbte_label ) : ?><option value="<?php echo esc_attr( $ashbte_value ); ?>"><?php echo esc_html( $ashbte_label ); ?></option><?php endforeach; ?></select></div>
+						<div class="ashbte-field"><label for="ashbte-b-font"><?php esc_html_e( 'Font', 'ashbi-testimonials' ); ?></label><select id="ashbte-b-font" name="font"><?php foreach ( ashbte_kit_fonts() as $ashbte_value => $ashbte_label ) : ?><option value="<?php echo esc_attr( $ashbte_value ); ?>"><?php echo esc_html( $ashbte_label ); ?></option><?php endforeach; ?><option value="theme"><?php esc_html_e( 'Theme font', 'ashbi-testimonials' ); ?></option></select></div>
+					</div>
 					<div class="ashbte-field-row">
 						<div class="ashbte-field"><label for="ashbte-b-columns"><?php esc_html_e( 'Columns', 'ashbi-testimonials' ); ?></label><select id="ashbte-b-columns" name="columns"><option>1</option><option>2</option><option selected>3</option><option>4</option></select></div>
 						<div class="ashbte-field"><label for="ashbte-b-limit"><?php esc_html_e( 'Show', 'ashbi-testimonials' ); ?></label><input type="number" id="ashbte-b-limit" name="limit" min="1" max="100" value="9" /></div>
