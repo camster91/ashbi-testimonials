@@ -270,6 +270,22 @@ const fixture = JSON.parse(fs.readFileSync('browser-fixture.log','utf8').match(/
   await qs.goto(reviewLink,{waitUntil:'networkidle'});
   assert.equal(await qs.locator('.ashbte-form').count(),1,'the published link opens the review form');
   await qsContext.close();
+  // Match my site fills in the design form and says so; nothing is saved by the click.
+  await page.goto(dashboardUrl.href,{waitUntil:'networkidle'});
+  const designs=page.locator('#ashbte-design-presets');
+  const openDesigns=()=>designs.evaluate(node=>{node.open=true;});
+  await openDesigns();
+  const savedBefore=await designs.locator('tbody tr').count();
+  const designForm=designs.locator('form',{has:page.locator('[data-ashbte-match]')});
+  await designForm.locator('[name=font]').selectOption('mono');
+  await designForm.getByRole('button',{name:'Match my site',exact:true}).click();
+  assert.match(await designForm.locator('[data-ashbte-match-note]').innerText(),/^Filled in .* Save to keep them\.$/,'the button says what it filled in');
+  assert.equal(await designForm.locator('[name=font]').inputValue(),'','and sets the font back to the theme\'s');
+  const matched=await page.evaluate(()=>window.ashbteAdmin.match.values);
+  for(const [key,value] of Object.entries(matched)) assert.equal(await designForm.locator(`[name=${key}]`).inputValue(),value,key+' comes from the theme');
+  await page.reload({waitUntil:'networkidle'});
+  await openDesigns();
+  assert.equal(await designs.locator('tbody tr').count(),savedBefore,'the click saved nothing');
   await page.goto(fixture.url,{waitUntil:'networkidle'});
   const body=await page.locator('.ashbte').allTextContents();
   assert.ok(body.join(' ').includes('Manager project') && !body.join(' ').includes('Manager private note'));
@@ -280,10 +296,18 @@ const fixture = JSON.parse(fs.readFileSync('browser-fixture.log','utf8').match(/
    const lp=await looks.newPage(); watch(lp);
    await lp.goto(fixture.looks,{waitUntil:'networkidle'});
    const cases=await lp.locator('[data-case]').evaluateAll(nodes=>nodes.map(n=>n.dataset.case));
-   assert.equal(cases.length,32,'7 looks x 3 themes + Bold with a light accent (light and dark) + Bold slider + 3 new looks with a light accent (light and dark) + 2 corners');
+   assert.equal(cases.length,74,'7 looks x 3 themes + Bold with a light accent (light and dark) + Bold slider + 3 new looks with a light accent (light and dark) + 2 corners + 7 looks x light and dark x 3 shadow and font pairs');
    const radius=async name=>lp.locator(`[data-case="${name}"] .ashbte-card`).first().evaluate(n=>getComputedStyle(n).borderTopLeftRadius);
    assert.equal(await radius('brutal-light-corners-round'),'24px','Round corners override Brutal\'s square cards');
    assert.equal(await radius('aura-light-corners-sharp'),'0px','Sharp corners override Aura\'s round cards');
+   const fontOf=(name,part)=>lp.locator(`[data-case="${name}"] ${part}`).first().evaluate(n=>getComputedStyle(n).fontFamily);
+   const shadowOf=name=>lp.locator(`[data-case="${name}"] .ashbte-card`).first().evaluate(n=>getComputedStyle(n).boxShadow);
+   for(const part of ['.ashbte-card__quote','.ashbte-card__headline']) {
+    assert.match(await fontOf('minimal-light-style-hard',part),/^ui-monospace/,part+' uses the chosen Mono, not the theme font');
+    assert.match(await fontOf('minimal-light',part),/^"?Papyrus/,part+' keeps the theme font when none is chosen');
+   }
+   assert.match(await shadowOf('glow-light-style-none'),/^(none|rgba\(0, 0, 0, 0\) 0px 0px 0px 0px)$/,'None removes the look\'s shadow');
+   assert.match(await shadowOf('minimal-light-style-hard'),/4px 4px 0px 0px/,'Hard draws a solid shadow');
    if(await lp.locator('[data-case="bold-light-slider"] .ashbte-slider__nav').count()) await lp.waitForSelector('[data-case="bold-light-slider"] .ashbte-slider__nav:not([hidden])');
    for(const name of cases) {
     const scope=`[data-case="${name}"]`;

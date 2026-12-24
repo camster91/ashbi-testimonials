@@ -5,12 +5,12 @@ const path=require('node:path');
 const root=path.join(__dirname,'..');
 const read=f=>fs.readFileSync(path.join(root,f),'utf8');
 
-test('ships the shared kit 1.1.0 built for the ashbte prefix',()=>{
+test('ships the shared kit 1.2.0 built for the ashbte prefix',()=>{
  const kit=read('assets/ashbi-ui/front.css');
- assert.match(kit,/Ashbi UI kit: front end \(1\.1\.0\)/);
+ assert.match(kit,/Ashbi UI kit: front end \(1\.2\.0\)/);
  assert.match(kit,/:where\(\.ashbte-ui\)/);
  assert.doesNotMatch(kit,/__P__|__VERSION__/);
- assert.equal(read('assets/ashbi-ui/VERSION').trim(),'1.1.0');
+ assert.equal(read('assets/ashbi-ui/VERSION').trim(),'1.2.0');
 });
 
 test('the front end loads the kit before its own stylesheet',()=>{
@@ -82,7 +82,7 @@ test('Bold slider arrows use the readable ink on the accent',()=>{
 });
 
 test('Spotlight keeps Editorial flush at the sides and bottom',()=>{
- assert.match(css,/\.ashbte\[data-ashbte-look="editorial"\]\.ashbte--spotlight \.ashbte-card\s*\{[^}]*padding-inline:\s*0;[^}]*padding-block-end:\s*0/);
+ assert.match(css,/\.ashbte\[data-ashbte-look="editorial"\]\.ashbte--spotlight(?::not\([^{]*\))? \.ashbte-card\s*\{[^}]*padding-inline:\s*0;[^}]*padding-block-end:\s*0/);
 });
 
 test('the changelog tells theme developers about the border token change',()=>{

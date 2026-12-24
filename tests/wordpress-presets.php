@@ -113,5 +113,38 @@ try {
 	$check( false !== strpos( $preset_html, 'data-ashbte-look="aura"' ) && false !== strpos( $preset_html, 'data-ashbte-corners="soft"' ), 'a placement using a preset gets its look and corners' );
 	$no_corners_preset = ASHBTE_Editors::render( 'testimonials', array( 'collection' => (string) $col['id'], 'preset' => 'glassy', 'corners' => 'round' ) );
 	$check( false !== strpos( $no_corners_preset, 'data-ashbte-corners="round"' ), 'a preset without corners leaves the placement\'s corners' );
+	// Kit 1.2.0: Shadow and Font. A placement's own choice wins over its preset; "theme" and "look" mean none at all.
+	$view_of = static function ( array $attrs ) use ( $col ) { return ASHBTE_Editors::render( 'testimonials', array_merge( array( 'collection' => (string) $col['id'] ), $attrs ) ); };
+	$check( false === strpos( $view_of( array() ), 'data-ashbte-shadow' ) && false === strpos( $view_of( array() ), 'data-ashbte-font' ), 'nothing chosen: no shadow or font attribute' );
+	$check( $plain === $view_of( array( 'look' => 'bold', 'shadow' => '', 'font' => '' ) ), 'nothing chosen: the same markup as before' );
+	$styled = array( 'version' => 1, 'presets' => array( 'mono-hard' => array( 'name' => 'Mono hard', 'layout' => 'grid', 'columns' => '3', 'theme' => 'light', 'accent' => '', 'shadow' => 'hard', 'font' => 'mono' ) ) );
+	$check( true === ASHBTE_Presets::import_json( wp_json_encode( $styled ) ), 'a preset with a shadow and font imports' );
+	$exported = json_decode( ASHBTE_Presets::export_json(), true );
+	$check( 'hard' === $exported['presets']['mono-hard']['shadow'] && 'mono' === $exported['presets']['mono-hard']['font'], 'and exports' );
+	foreach ( array(
+		array( 'font', '', 'mono' ), array( 'font', 'theme', '' ), array( 'font', 'serif', 'serif' ), array( 'font', 'comic', 'mono' ),
+		array( 'shadow', '', 'hard' ), array( 'shadow', 'look', '' ), array( 'shadow', 'none', 'none' ), array( 'shadow', 'huge', 'hard' ),
+	) as list( $field, $placed, $shown ) ) {
+		$html = $view_of( array( 'preset' => 'mono-hard', $field => $placed ) );
+		$check( '' === $shown ? false === strpos( $html, "data-ashbte-$field=" ) : false !== strpos( $html, "data-ashbte-$field=\"$shown\"" ), "a preset with $field '$placed' on the placement shows '$shown'" );
+	}
+	$check( false === strpos( $view_of( array( 'font' => 'theme', 'shadow' => 'look' ) ), 'data-ashbte-font' ) && false === strpos( $view_of( array( 'shadow' => 'look' ) ), 'data-ashbte-shadow' ), 'without a preset, theme and look mean none' );
+	foreach ( array( array( 'font', 'theme' ), array( 'font', 'comic' ), array( 'shadow', 'look' ), array( 'shadow', 'huge' ) ) as list( $field, $bad ) ) {
+		$check( is_wp_error( ASHBTE_Presets::import_json( wp_json_encode( array( 'version' => 1, 'presets' => array( 'x' => array( 'name' => 'X', $field => $bad ) ) ) ) ) ), "a preset with $field $bad is refused" );
+	}
+	$check( in_array( 'shadow', $names[1], true ) && in_array( 'font', $names[1], true ), 'the save form posts the shadow and font' );
+	wp_set_current_user( (int) $admins[0] );
+	foreach ( array( array( 'soft', 'serif' ), array( '', '' ) ) as list( $shadow, $font ) ) {
+		$_POST    = array_merge( $posted, array( 'shadow' => $shadow, 'font' => $font, '_wpnonce' => wp_create_nonce( 'ashbte_presets' ) ) );
+		$_REQUEST = $_POST;
+		add_filter( 'wp_redirect', $stop );
+		try { ASHBTE_Presets::handle(); } catch ( ASHBTE_Preset_Denied $end ) { unset( $end ); }
+		remove_filter( 'wp_redirect', $stop );
+		$saved = ASHBTE_Presets::all()['glassy'];
+		$check( '' === $shadow ? ! isset( $saved['shadow'] ) && ! isset( $saved['font'] ) : 'soft' === $saved['shadow'] && 'serif' === $saved['font'], 'the form saves and clears the shadow and font' );
+	}
+	$_POST = array();
+	$_REQUEST = array();
+	wp_set_current_user( $editor_user );
 } finally { update_option( 'ashbte_design_presets', $before, false ); }
 fwrite( STDOUT, "OK: preset validation, portability and rendering passed\n" );

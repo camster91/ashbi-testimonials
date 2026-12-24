@@ -357,6 +357,27 @@
 	   ================================================================== */
 
 	const app = $( '[data-ashbte-app]' );
+	// Match my site: fill in what the theme gave, once. Nothing is saved until the person saves or copies.
+	document.addEventListener( 'click', ( e ) => {
+		const button = e.target.closest( '[data-ashbte-match]' );
+		if ( ! button ) {
+			return;
+		}
+		const isPreset = 'preset' === button.dataset.ashbteMatch;
+		const match = cfg.match || {};
+		const values = match.values || {};
+		const fields = ( isPreset ? [ 'accent', 'corners', 'theme' ] : [ 'corners', 'theme' ] ).filter( ( key ) => values[ key ] );
+		const { elements } = button.closest( 'form' );
+		fields.forEach( ( key ) => {
+			elements[ key ].value = values[ key ];
+		} );
+		if ( fields.length ) {
+			elements.font.value = isPreset ? '' : 'theme';
+		}
+		elements.font.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+		button.parentNode.querySelector( '[data-ashbte-match-note]' ).textContent = ( isPreset ? match.presetNotice : match.builderNotice ) || '';
+	} );
+
 	if ( ! app ) {
 		return;
 	}
@@ -1054,6 +1075,12 @@
 		if ( corners ) {
 			atts.corners = corners;
 		}
+		[ 'shadow', 'font' ].forEach( ( key ) => {
+			const value = ( $( 'select[name="' + key + '"]', builder ) || {} ).value || '';
+			if ( value ) {
+				atts[ key ] = value;
+			}
+		} );
 		if ( parseInt( els.words.value, 10 ) > 0 ) {
 			atts.words = els.words.value;
 		}

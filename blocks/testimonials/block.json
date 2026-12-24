@@ -41,6 +41,14 @@
       "type": "string",
       "default": ""
     },
+    "shadow": {
+      "type": "string",
+      "default": ""
+    },
+    "font": {
+      "type": "string",
+      "default": ""
+    },
     "accent": {
       "type": "string",
       "default": ""

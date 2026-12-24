@@ -334,15 +334,19 @@ class ASHBTE_Render {
 
 		$look    = isset( $layout['look'] ) && in_array( $layout['look'], ASHBTE_Shortcode::looks(), true ) ? $layout['look'] : '';
 		$corners = ashbte_kit_sanitize_corners( $layout['corners'] ?? '' );
+		$shadow  = ashbte_kit_sanitize_shadow( $layout['shadow'] ?? '' );
+		$font    = ashbte_kit_sanitize_font( $layout['font'] ?? '' );
 		$html    = sprintf(
-			'<section class="%s" style="%s" aria-label="%s" data-ashbte-theme="%s"%s%s%s>',
+			'<section class="%s" style="%s" aria-label="%s" data-ashbte-theme="%s"%s%s%s%s%s>',
 			esc_attr( implode( ' ', $classes ) ),
 			esc_attr( $style ),
 			esc_attr( $layout['label'] ),
 			esc_attr( $layout['theme'] ),
 			'slider' === $type ? ' data-ashbte-slider' : '',
 			$look ? ' data-ashbte-look="' . esc_attr( $look ) . '"' : '',
-			$corners ? ' data-ashbte-corners="' . esc_attr( $corners ) . '"' : ''
+			$corners ? ' data-ashbte-corners="' . esc_attr( $corners ) . '"' : '',
+			$shadow ? ' data-ashbte-shadow="' . esc_attr( $shadow ) . '"' : '',
+			$font ? ' data-ashbte-font="' . esc_attr( $font ) . '"' : ''
 		);
 		$html .= $layout['before'];
 

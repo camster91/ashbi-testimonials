@@ -35,9 +35,13 @@
      : el(TextControl, { key: 'collection', label: __('Collection slug or ID', 'ashbi-testimonials'), value: a.collection, onChange: set('collection'), help: __('Ask a testimonial manager for the collection slug.', 'ashbi-testimonials') });
     const scopeControls = [collectionControl, el(TextControl, { key: 'product', label: __('Product or page ID', 'ashbi-testimonials'), value: a.product, onChange: set('product'), help: __('Optional. Enter a post ID or use “current” for the page or product displaying this block.', 'ashbi-testimonials') })];
     const controls = [];
-    if (kind !== 'review-form') controls.push(el(SelectControl, { key: 'preset', label: __('Design preset', 'ashbi-testimonials'), value: a.preset || '', options: [{ label: __('No preset', 'ashbi-testimonials'), value: '' }, ...(ashbteBlocks.presets || []).map(({label,value}) => ({label,value}))], onChange: value => setAttributes({preset:value,corners:'',...((ashbteBlocks.presets || []).find(p => p.value === value)?.settings || {})}), help: __('Saved designs override layout, columns, theme and accent.', 'ashbi-testimonials') }));
+    if (kind !== 'review-form') controls.push(el(SelectControl, { key: 'preset', label: __('Design preset', 'ashbi-testimonials'), value: a.preset || '', options: [{ label: __('No preset', 'ashbi-testimonials'), value: '' }, ...(ashbteBlocks.presets || []).map(({label,value}) => ({label,value}))], onChange: value => setAttributes({preset:value,corners:'',...((ashbteBlocks.presets || []).find(p => p.value === value)?.settings || {}),shadow:'',font:''}), help: __('Saved designs override layout, columns, theme and accent.', 'ashbi-testimonials') }));
     // Corners is optional in a preset: clear it on every switch (above) and lock it only while the preset sets it.
     const presetCorners = (ashbteBlocks.presets || []).find(p => p.value === a.preset)?.settings?.corners || '';
+    // Shadow and Font stay the block's own choice, so a preset's are never copied in. Without a preset
+    // there is nothing to opt out of, so the "none at all" row is left out.
+    const placementOptions = (rows, inherit, none) => a.preset ? kitOptions(rows) : [{ value: '', label: inherit }, ...kitOptions(rows).filter(o => o.value && o.value !== none)];
+    const placementValue = (value, none) => !a.preset && value === none ? '' : value || '';
     const effectiveLayout = (ashbteBlocks.presets || []).find(p => p.value === a.preset)?.settings?.layout || a.layout;
     if (kind === 'testimonials') controls.push(
      el(SelectControl, { key: 'layout', disabled: !!a.preset, label: __('Layout', 'ashbi-testimonials'), value: a.layout, options: layouts, onChange: set('layout') }),
@@ -51,8 +55,10 @@
      el(TextControl, { key: 'button', label: __('Button text', 'ashbi-testimonials'), value: a.button ?? __('Submit review', 'ashbi-testimonials'), onChange: set('button') })
     );
     if (kind !== 'review-form') controls.push(
-     kind === 'testimonials' && el(SelectControl, { key: 'look', label: __('Look', 'ashbi-testimonials'), value: a.look || 'minimal', options: kitOptions(ashbteBlocks.looks), onChange: set('look'), help: __('Shape and depth only. Fonts come from your theme.', 'ashbi-testimonials') }),
+     kind === 'testimonials' && el(SelectControl, { key: 'look', label: __('Look', 'ashbi-testimonials'), value: a.look || 'minimal', options: kitOptions(ashbteBlocks.looks), onChange: set('look'), help: __('Shape and depth only. Choose a font below, or keep your theme\'s.', 'ashbi-testimonials') }),
      kind === 'testimonials' && el(SelectControl, { key: 'corners', disabled: !!presetCorners, label: __('Corners', 'ashbi-testimonials'), value: a.corners || '', options: kitOptions(ashbteBlocks.corners), onChange: set('corners') }),
+     kind === 'testimonials' && el(SelectControl, { key: 'shadow', label: __('Shadow', 'ashbi-testimonials'), value: placementValue(a.shadow, 'look'), options: placementOptions(ashbteBlocks.shadows, __('Look default', 'ashbi-testimonials'), 'look'), onChange: set('shadow') }),
+     kind === 'testimonials' && el(SelectControl, { key: 'font', label: __('Font', 'ashbi-testimonials'), value: placementValue(a.font, 'theme'), options: placementOptions(ashbteBlocks.fonts, __('Match theme', 'ashbi-testimonials'), 'theme'), onChange: set('font') }),
      el(SelectControl, { key: 'theme', disabled: !!a.preset, label: __('Theme', 'ashbi-testimonials'), value: a.theme, options: [{ label: __('Light', 'ashbi-testimonials'), value: 'light' }, { label: __('Dark', 'ashbi-testimonials'), value: 'dark' }, { label: __('Automatic', 'ashbi-testimonials'), value: 'auto' }], onChange: set('theme') }),
      el(TextControl, { key: 'accent', disabled: !!a.preset, label: __('Accent colour', 'ashbi-testimonials'), value: a.accent, onChange: set('accent'), placeholder: '#2457ff', help: __('Use a hex colour; leave blank for the collection default.', 'ashbi-testimonials') })
     );

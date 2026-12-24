@@ -281,6 +281,8 @@
 	padding: 4px 2px 8px;
 	overscroll-behavior-x: contain;
 }
+/* Room for a chosen shadow, which the scrolling track would cut off. */
+.ashbte:is([data-ashbte-shadow="soft"], [data-ashbte-shadow="hard"]) .ashbte-slider__track { padding: 4px 8px 36px; }
 [data-ashbte-ready] > .ashbte-slider__track { scrollbar-width: none; }
 [data-ashbte-ready] > .ashbte-slider__track::-webkit-scrollbar { display: none; }
 .ashbte-slider__slide { scroll-snap-align: start; min-width: 0; }
@@ -556,7 +558,7 @@
 	--ashbte-muted: color-mix(in srgb, var(--ashbte-text) 78%, var(--ashbte-card-bg));
 }
 /* Spotlight's roomy padding would otherwise undo Editorial's flush sides and bottom. */
-.ashbte[data-ashbte-look="editorial"].ashbte--spotlight .ashbte-card { padding-inline: 0; padding-block-end: 0; }
+.ashbte[data-ashbte-look="editorial"].ashbte--spotlight:not([data-ashbte-shadow="soft"], [data-ashbte-shadow="hard"]) .ashbte-card { padding-inline: 0; padding-block-end: 0; }
 /* Auto on a dark system: the kit 1.0.0 handles these per look only for Dark, so match it here. */
 @media (prefers-color-scheme: dark) {
 	.ashbte-ui[data-ashbte-theme="auto"][data-ashbte-look="bold"] { --ashbte-card-bg: var(--ashbte-accent); }
@@ -564,8 +566,8 @@
 	.ashbte-ui[data-ashbte-theme="auto"][data-ashbte-look="glass"] {
 		--ashbte-card-bg: rgb(255 255 255 / 0.07);
 		--ashbte-card-border: 1px solid rgb(255 255 255 / 0.14);
-		--ashbte-card-shadow: 0 10px 30px rgb(0 0 0 / 0.3);
 	}
+	.ashbte-ui[data-ashbte-theme="auto"][data-ashbte-look="glass"]:not([data-ashbte-shadow]) { --ashbte-card-shadow: 0 10px 30px rgb(0 0 0 / 0.3); }
 }
 @media (forced-colors: active) {
 	.ashbte[data-ashbte-look] .ashbte-card { border: 1px solid CanvasText; }

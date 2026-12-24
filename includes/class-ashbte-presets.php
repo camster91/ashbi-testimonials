@@ -13,6 +13,11 @@ class ASHBTE_Presets {
 		$preset = self::all()[ $ref ] ?? null;
 		if ( is_array( $preset ) ) {
 			unset( $preset['name'] );
+			// Shadow and Font are the placement's own choice first, then the preset's.
+			foreach ( array( 'shadow' => 'shadows', 'font' => 'fonts' ) as $field => $kind ) {
+				$own              = $attrs[ $field ] ?? '';
+				$preset[ $field ] = ashbte_kit_resolve( $kind, is_string( $own ) ? trim( $own ) : '', $preset[ $field ] ?? '' );
+			}
 			$attrs = array_merge( $attrs, $preset );
 		}
 		return $attrs;
@@ -21,7 +26,7 @@ class ASHBTE_Presets {
 		if ( ! is_array( $presets ) || count( $presets ) > 30 ) { return new WP_Error( 'ashbte_presets', __( 'Use no more than 30 design presets.', 'ashbi-testimonials' ) ); }
 		$clean = array();
 		foreach ( $presets as $key => $preset ) {
-			if ( ! is_string( $key ) || ! preg_match( '/^[a-z0-9][a-z0-9-]{0,39}$/', $key ) || ! is_array( $preset ) || array_diff( array_keys( $preset ), array( 'name', 'layout', 'columns', 'theme', 'look', 'corners', 'accent' ) ) ) {
+			if ( ! is_string( $key ) || ! preg_match( '/^[a-z0-9][a-z0-9-]{0,39}$/', $key ) || ! is_array( $preset ) || array_diff( array_keys( $preset ), array( 'name', 'layout', 'columns', 'theme', 'look', 'corners', 'shadow', 'font', 'accent' ) ) ) {
 				return new WP_Error( 'ashbte_presets', __( 'The preset file contains an unsupported field or key.', 'ashbi-testimonials' ) );
 			}
 			foreach ( $preset as $value ) { if ( ! is_scalar( $value ) || strlen( (string) $value ) > 320 ) { return new WP_Error( 'ashbte_presets', __( 'Preset values must be short text values.', 'ashbi-testimonials' ) ); } }
@@ -38,6 +43,14 @@ class ASHBTE_Presets {
 			if ( '' !== $corners && ashbte_kit_sanitize_corners( $corners ) !== $corners ) {
 				return new WP_Error( 'ashbte_presets', __( 'Choose corners from the list.', 'ashbi-testimonials' ) );
 			}
+			$shadow = (string) ( $preset['shadow'] ?? '' );
+			if ( '' !== $shadow && ashbte_kit_sanitize_shadow( $shadow ) !== $shadow ) {
+				return new WP_Error( 'ashbte_presets', __( 'Choose a shadow from the list.', 'ashbi-testimonials' ) );
+			}
+			$font = (string) ( $preset['font'] ?? '' );
+			if ( '' !== $font && ashbte_kit_sanitize_font( $font ) !== $font ) {
+				return new WP_Error( 'ashbte_presets', __( 'Choose a font from the list.', 'ashbi-testimonials' ) );
+			}
 			if ( '' === $name || ! isset( ASHBTE_Data::layouts()[ $layout ] ) || ! in_array( $theme, array( 'light', 'dark', 'auto' ), true ) || ! preg_match( '/^[1-4]$/', $columns ) || ( '' !== $accent && ! sanitize_hex_color( $accent ) ) ) {
 				return new WP_Error( 'ashbte_presets', __( 'Check the preset name, layout, columns, theme and hex colour.', 'ashbi-testimonials' ) );
 			}
@@ -47,6 +60,12 @@ class ASHBTE_Presets {
 			}
 			if ( '' !== $corners ) {
 				$clean[ $key ]['corners'] = $corners;
+			}
+			if ( '' !== $shadow ) {
+				$clean[ $key ]['shadow'] = $shadow;
+			}
+			if ( '' !== $font ) {
+				$clean[ $key ]['font'] = $font;
 			}
 		}
 		return $clean;
@@ -87,7 +106,7 @@ class ASHBTE_Presets {
 			if ( 'delete' === $operation ) { unset( $presets[ $key ] ); $result = $presets; }
 			elseif ( 'save' === $operation ) {
 				$preset = array();
-				foreach ( array( 'name', 'layout', 'columns', 'theme', 'look', 'corners', 'accent' ) as $field ) {
+				foreach ( array( 'name', 'layout', 'columns', 'theme', 'look', 'corners', 'shadow', 'font', 'accent' ) as $field ) {
 					$preset[ $field ] = isset( $_POST[ $field ] ) && is_string( $_POST[ $field ] ) ? wp_unslash( $_POST[ $field ] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Full allowlist/type/value validation in validate() before any write.
 				}
 				if ( '' === $key ) { $key = sanitize_title( $preset['name'] ); if ( ! preg_match( '/^[a-z0-9][a-z0-9-]{0,39}$/', $key ) ) { $key = 'preset-' . substr( md5( $preset['name'] ), 0, 12 ); } }
